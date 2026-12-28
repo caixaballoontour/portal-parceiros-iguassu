@@ -5,1216 +5,579 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal de Parceiros — Iguassu Balloon Tour & Dino Adventure</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Biblioteca para gerar QR Code -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <!-- Cliente Supabase -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            amberBrand: '#f59e0b',
-            emeraldBrand: '#10b981',
-            darkBg: '#0b1220',
-            cardBg: '#131d31',
-          }
-        }
-      }
-    }
-  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
-    @media print {
-      body { background: #ffffff !important; color: #000000 !important; }
-      header, footer, #main-shop, #tab-parceiro, #tab-admin, #avisos-section, .no-print { display: none !important; }
-      #tab-loja { display: block !important; }
-      #vouchers-section { display: block !important; margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; }
-      .voucher-card { break-inside: avoid; border: 1px solid #cbd5e1 !important; background: #ffffff !important; color: #0f172a !important; }
-    }
+    body { background-color: #0b1120; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background-color: #131c31; border: 1px solid #1e293b; border-radius: 14px; }
+    .btn-primary { background-color: #f59e0b; color: #0b1120; font-weight: 700; }
+    .btn-primary:hover { background-color: #d97706; }
+    .btn-green { background-color: #10b981; color: #0b1120; font-weight: 700; }
+    .btn-green:hover { background-color: #059669; }
+    .tab-active { background-color: #f59e0b !important; color: #0b1120 !important; font-weight: 700; }
   </style>
 </head>
-<body class="bg-darkBg text-slate-100 min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col">
 
-  <!-- Topo / Header -->
-  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-40">
-    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+  <!-- Cabeçalho -->
+  <header class="border-b border-slate-800 bg-[#0f172a]/90 sticky top-0 z-40 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <div class="flex items-center gap-2">
-          <img src="iguassu-balloon.jpg" alt="Iguassu Balloon Tour" class="h-10 w-10 rounded-lg object-cover border border-amber-400/40" />
-          <img src="dino-adventure.jpg" alt="Dino Adventure" class="h-10 w-10 rounded-lg object-cover border border-emerald-400/40" />
+        <div class="flex items-center gap-2 bg-white/95 px-2 py-1 rounded-lg">
+          <img src="iguassu-balloon.jpg" alt="Iguassu Balloon Tour" class="h-8 w-auto object-contain rounded" />
+          <img src="dino-adventure.jpg" alt="Dino Adventure" class="h-8 w-auto object-contain rounded" />
         </div>
         <div>
-          <h1 class="text-lg font-bold leading-tight text-white">Portal de Parceiros</h1>
-          <p class="text-xs text-slate-400">Iguassu Balloon Tour &amp; Dino Adventure • Foz do Iguaçu</p>
+          <h1 class="text-base sm:text-lg font-bold leading-tight text-white">Portal de Parceiros</h1>
+          <p class="text-xs text-slate-400">Iguassu Balloon Tour & Dino Adventure • Foz do Iguaçu</p>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 text-sm">
-        <button onclick="switchTab('loja')" id="btn-tab-loja" class="px-3.5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold transition cursor-pointer">
-          Tarifário &amp; Compra
-        </button>
-        <button onclick="switchTab('parceiro')" id="btn-tab-parceiro" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition cursor-pointer">
-          Área do Parceiro
-        </button>
-        <button onclick="switchTab('admin')" id="btn-tab-admin" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition cursor-pointer">
-          Operador / Admin
-        </button>
-        <a href="https://wa.me/5545998588584" target="_blank" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
-          Suporte: (45) 99858-8584
-        </a>
-      </div>
+      <nav class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+        <button onclick="switchTab('tarifario')" id="tab-tarifario" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Tarifário & Compra</button>
+        <button onclick="switchTab('parceiro')" id="tab-parceiro" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Área do Parceiro</button>
+        <button onclick="switchTab('admin')" id="tab-admin" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Operador / Admin</button>
+        <a href="https://wa.me/5545998588584" target="_blank" class="px-3 py-2 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition">Suporte: (45) 99858-8584</a>
+      </nav>
     </div>
   </header>
 
-  <!-- Conteúdo Principal -->
-  <main class="max-w-6xl mx-auto px-4 py-8 flex-1 w-full">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
 
-    <!-- ABA 1: LOJA / TARIFÁRIO -->
-    <div id="tab-loja">
-      <div id="main-shop">
-        <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <!-- Status de Conexão -->
+    <div id="status-bar" class="text-xs flex items-center gap-2 text-emerald-400">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+      <span id="status-text">Conectado ao Supabase • Aprovação por Pedido</span>
+    </div>
+
+    <!-- ABA 1: TARIFÁRIO & COMPRA -->
+    <section id="view-tarifario" class="space-y-6">
+
+      <!-- PASSO A PASSO PARA O GUIA -->
+      <div class="card p-5 border-amber-500/30 bg-gradient-to-br from-[#131c31] to-[#172038]">
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
           <div>
-            <h2 class="text-2xl md:text-3xl font-bold text-white">Tarifário Oficial de Parceiros (NET)</h2>
-            <p class="text-slate-400 mt-1">Valores únicos exclusivos para agências, hotéis, motoristas e guias credenciados.</p>
+            <h2 class="text-lg font-bold text-amber-400">Como comprar e retirar seus ingressos (Passo a Passo)</h2>
+            <p class="text-xs text-slate-400">Siga os 4 passos abaixo para emitir os QR Codes dos seus clientes com rapidez.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="logged-partner-pill" class="hidden px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-semibold"></span>
-            <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-semibold">
-              ● Operação Ativa • Todos os dias, 10h às 18h
-            </span>
-          </div>
+          <span class="text-[11px] px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">Guia Rápido</span>
         </div>
 
-        <!-- Grid Principal: Atrações + Carrinho -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          
-          <!-- Coluna das Atrações (2/3) -->
-          <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
-            
-            <!-- Card 1: Iguassu Balloon Tour -->
-            <div class="bg-cardBg border border-slate-700/80 rounded-2xl overflow-hidden flex flex-col shadow-lg">
-              <div class="h-2 bg-gradient-to-r from-amber-500 to-orange-500"></div>
-              <div class="p-6 flex-1 flex flex-col">
-                <div class="flex items-center justify-between gap-2 mb-4">
-                  <img src="iguassu-balloon.jpg" alt="Iguassu Balloon Tour" class="h-12 w-12 rounded-xl object-cover border border-amber-500/30" />
-                  <div class="flex flex-col items-end gap-1">
-                    <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                      Realidade Virtual 6D
-                    </span>
-                    <span class="text-xs text-emerald-400 font-semibold">● Disponível</span>
-                  </div>
-                </div>
-                
-                <h3 class="text-xl font-bold text-white">Iguassu Balloon Tour</h3>
-                <p class="text-sm text-slate-400 mt-2 flex-1">
-                  Experiência imersiva de 10 minutos em um cesto de balão real com óculos VR 6D, sobrevoando os principais atrativos de Foz do Iguaçu.
-                </p>
-                <p class="text-xs text-amber-300/90 mt-3 font-medium">
-                  Horário: 10h às 18h • Até 5 pessoas por vez no cesto
-                </p>
-
-                <div class="mt-5 pt-4 border-t border-slate-700/70 flex items-end justify-between">
-                  <div>
-                    <p class="text-xs text-slate-400 uppercase font-medium">Tarifa Única NET</p>
-                    <p class="text-3xl font-extrabold text-amber-400">R$ 25,00</p>
-                  </div>
-                  <button onclick="addToCart('Iguassu Balloon Tour', 25, 'IBT')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition cursor-pointer">
-                    + Adicionar
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Card 2: Dino Adventure -->
-            <div class="bg-cardBg border border-slate-700/80 rounded-2xl overflow-hidden flex flex-col shadow-lg">
-              <div class="h-2 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
-              <div class="p-6 flex-1 flex flex-col">
-                <div class="flex items-center justify-between gap-2 mb-4">
-                  <img src="dino-adventure.jpg" alt="Dino Adventure" class="h-12 w-12 rounded-xl object-cover border border-emerald-500/30" />
-                  <div class="flex flex-col items-end gap-1">
-                    <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                      Aventura &amp; Arvorismo
-                    </span>
-                    <span class="text-xs text-emerald-400 font-semibold">● Em Operação</span>
-                  </div>
-                </div>
-                
-                <h3 class="text-xl font-bold text-white">Dino Adventure</h3>
-                <p class="text-sm text-slate-400 mt-2 flex-1">
-                  Circuito de aventura ao ar livre com trilhas, obstáculos e tirolesa em meio aos dinossauros em tamanho real para toda a família.
-                </p>
-                <p class="text-xs text-emerald-300/90 mt-3 font-medium">
-                  Horário: 10h às 18h • Tirolesa exige ingresso do Vale dos Dinossauros
-                </p>
-
-                <div class="mt-5 pt-4 border-t border-slate-700/70 flex items-end justify-between">
-                  <div>
-                    <p class="text-xs text-slate-400 uppercase font-medium">Tarifa Única NET</p>
-                    <p class="text-3xl font-extrabold text-emerald-400">R$ 40,00</p>
-                  </div>
-                  <button onclick="addToCart('Dino Adventure', 40, 'DINO')" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer">
-                    + Adicionar
-                  </button>
-                </div>
-              </div>
-            </div>
-
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+            <div class="w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center mb-2">1</div>
+            <h3 class="font-bold text-white text-sm mb-1">Escolha os ingressos</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">Informe o nome da sua agência/guia, selecione a quantidade de ingressos desejados abaixo e confira o valor total NET.</p>
           </div>
 
-          <!-- Coluna do Carrinho (1/3) -->
-          <aside class="bg-cardBg border border-slate-700/80 rounded-2xl p-6 shadow-lg sticky top-24">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-lg font-bold text-white">Resumo do Pedido</h3>
-              <span id="cart-count" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-semibold">0 itens</span>
-            </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+            <div class="w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center mb-2">2</div>
+            <h3 class="font-bold text-white text-sm mb-1">Faça o PIX e finalize</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">Copie a chave PIX (CNPJ: <span class="text-slate-200 font-semibold">34981025000135</span>), realize o pagamento e clique em <span class="text-amber-300 font-semibold">Registrar Pedido e Enviar Comprovante</span>.</p>
+          </div>
 
-            <div id="cart-items" class="space-y-3 text-sm text-slate-400 min-h-[90px]">
-              <p class="text-center py-6 border border-dashed border-slate-700 rounded-xl">
-                Nenhum ingresso adicionado ainda.
-              </p>
-            </div>
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+            <div class="w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center mb-2">3</div>
+            <h3 class="font-bold text-white text-sm mb-1">Aguarde a aprovação</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">Mande o comprovante no WhatsApp que abrirá automaticamente. Nosso operador aprova o pedido inteiro em poucos minutos.</p>
+          </div>
 
-            <div class="mt-4">
-              <label for="client-name" class="block text-xs text-slate-400 mb-1">Nome do Parceiro / Agência</label>
-              <input id="client-name" type="text" placeholder="Ex.: Agência Cataratas / João" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
-              <p id="partner-link-hint" class="text-[11px] text-slate-400 mt-1.5">
-                Quer salvar seus pedidos na sua conta?
-                <button type="button" onclick="switchTab('parceiro')" class="text-amber-400 underline hover:text-amber-300 cursor-pointer">Entrar / Cadastrar na Área do Parceiro</button>
-              </p>
-            </div>
-
-            <div class="mt-5 pt-4 border-t border-slate-700 flex items-center justify-between">
-              <span class="text-slate-300 font-medium">Total NET</span>
-              <span id="cart-total" class="text-2xl font-extrabold text-white">R$ 0,00</span>
-            </div>
-
-            <div class="mt-4 p-3 rounded-xl bg-slate-900/80 border border-slate-700/70 text-xs text-slate-300">
-              <p class="font-semibold text-amber-400 mb-1">Chave PIX (CNPJ):</p>
-              <div class="flex items-center justify-between gap-2">
-                <code class="text-slate-100 select-all">34981025000135</code>
-                <button onclick="copyPix()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
-                  Copiar
-                </button>
-              </div>
-              <p class="text-[11px] text-slate-400 mt-2">
-                Os QR Codes do pedido serão liberados após a aprovação do pagamento.
-              </p>
-            </div>
-
-            <button onclick="finalizeOrderPending()" class="mt-4 w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition cursor-pointer">
-              Registrar Pedido e Aguardar Pagamento
-            </button>
-          </aside>
-
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+            <div class="w-7 h-7 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-center mb-2">4</div>
+            <h3 class="font-bold text-white text-sm mb-1">Pegue seus QR Codes</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">Após aprovado, acesse a aba <span class="text-emerald-400 font-semibold">Área do Parceiro</span>. Cada ingresso terá seu QR Code único liberado para entrada.</p>
+          </div>
         </div>
       </div>
 
-      <!-- SEÇÃO: Vouchers / Status de Pagamento -->
-      <section id="vouchers-section" class="hidden bg-cardBg border border-amber-500/40 rounded-2xl p-6 shadow-xl">
-        <div class="flex flex-wrap items-center justify-between gap-4 mb-6 no-print">
-          <div>
-            <span id="order-status-badge" class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
-              Aguardando Aprovação do Pedido
-            </span>
-            <h3 class="text-2xl font-bold text-white mt-2">Pedido <span id="current-order-id-label" class="text-amber-400 font-mono"></span></h3>
-            <p id="order-status-desc" class="text-sm text-slate-400">Faça o pagamento via PIX e envie o comprovante no WhatsApp. Assim que o pedido for aprovado, todos os QR Codes serão liberados.</p>
+      <!-- Grade de Produtos e Resumo do Pedido -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-4">
+          <h2 class="text-xl font-bold text-white">Tarifário Parceiro (NET)</h2>
+
+          <!-- Iguassu Balloon Tour -->
+          <div class="card p-4 flex flex-col sm:flex-row items-center gap-4">
+            <img src="iguassu-balloon.jpg" alt="Iguassu Balloon Tour" class="w-24 h-24 rounded-xl object-cover bg-white p-1 shrink-0" />
+            <div class="flex-1 text-center sm:text-left">
+              <div class="flex items-center justify-center sm:justify-start gap-2">
+                <h3 class="text-lg font-bold text-white">Iguassu Balloon Tour</h3>
+                <span class="text-[11px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-semibold">Ativo</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Horário: 10:00 às 18:00 • Limite de até 5 pessoas por cesto.</p>
+              <p class="text-xl font-extrabold text-amber-400 mt-2">R$ 25,00 <span class="text-xs font-normal text-slate-400">NET / pessoa</span></p>
+            </div>
+            <div class="flex items-center gap-3 bg-slate-900 px-3 py-2 rounded-xl border border-slate-800">
+              <button onclick="updateQty('balloon', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-lg">-</button>
+              <span id="qty-balloon" class="w-6 text-center font-bold text-lg">0</span>
+              <button onclick="updateQty('balloon', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-lg">+</button>
+            </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="refreshCurrentVouchersStatus()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold cursor-pointer">
-              Verificar Aprovação
-            </button>
-            <button onclick="sendOrderWhatsApp()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer">
-              Enviar Comprovante no WhatsApp
-            </button>
-            <button id="btn-print-vouchers" onclick="window.print()" class="hidden px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-sm font-medium cursor-pointer">
-              Imprimir / Salvar PDF
-            </button>
-            <button onclick="switchTab('parceiro')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-sm font-medium cursor-pointer">
-              Meus Pedidos
-            </button>
-            <button onclick="newOrder()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium cursor-pointer">
-              + Novo Pedido
-            </button>
-          </div>
-        </div>
-
-        <div id="vouchers-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
-      </section>
-
-      <!-- ABA: Avisos Importantes abaixo do Tarifário -->
-      <section id="avisos-section" class="mt-10 bg-cardBg border border-slate-700/80 rounded-2xl p-6 shadow-lg">
-        <div class="flex items-center gap-2 mb-5">
-          <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">!</span>
-          <div>
-            <h3 class="text-xl font-bold text-white">Avisos Importantes e Como Funciona Cada Atração</h3>
-            <p class="text-xs text-slate-400">Leia e repasse ao visitante antes de concluir a emissão do ingresso.</p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="bg-slate-900/70 border border-amber-500/30 rounded-xl p-5">
-            <h4 class="text-base font-bold text-amber-400 mb-2">Iguassu Balloon Tour (Tarifa Única R$ 25,00)</h4>
-            <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
-              <li><strong>Horário de funcionamento:</strong> Das 10h às 18h.</li>
-              <li><strong>Capacidade:</strong> O balão comporta até <strong>5 pessoas no cesto por vez</strong>.</li>
-              <li><strong>Como funciona:</strong> Experiência imersiva de aproximadamente 10 minutos em um cesto de balão real com óculos de realidade virtual 6D.</li>
-              <li><strong>O que o visitante vê:</strong> Sobrevoo virtual pelas Cataratas do Iguaçu, Usina de Itaipu, Marco das Três Fronteiras e pontes internacionais.</li>
-              <li><strong>Público:</strong> Indicado para famílias, crianças e adultos que desejam uma experiência segura, sem sair do chão e sem depender do clima.</li>
-            </ul>
+          <!-- Dino Adventure -->
+          <div class="card p-4 flex flex-col sm:flex-row items-center gap-4">
+            <img src="dino-adventure.jpg" alt="Dino Adventure" class="w-24 h-24 rounded-xl object-cover bg-white p-1 shrink-0" />
+            <div class="flex-1 text-center sm:text-left">
+              <div class="flex items-center justify-center sm:justify-start gap-2">
+                <h3 class="text-lg font-bold text-white">Dino Adventure</h3>
+                <span class="text-[11px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-semibold">Ativo</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Horário: 10:00 às 18:00 • Tirolesa exige ingresso do Vale dos Dinossauros.</p>
+              <p class="text-xl font-extrabold text-amber-400 mt-2">R$ 40,00 <span class="text-xs font-normal text-slate-400">NET / pessoa</span></p>
+            </div>
+            <div class="flex items-center gap-3 bg-slate-900 px-3 py-2 rounded-xl border border-slate-800">
+              <button onclick="updateQty('dino', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-lg">-</button>
+              <span id="qty-dino" class="w-6 text-center font-bold text-lg">0</span>
+              <button onclick="updateQty('dino', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-lg">+</button>
+            </div>
           </div>
 
-          <div class="bg-slate-900/70 border border-emerald-500/30 rounded-xl p-5">
-            <h4 class="text-base font-bold text-emerald-400 mb-2">Dino Adventure (Tarifa Única R$ 40,00)</h4>
-            <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
-              <li><strong>Horário de funcionamento:</strong> Das 10h às 18h.</li>
-              <li class="text-amber-200"><strong>Lembrete obrigatório:</strong> Para fazer a tirolesa, o visitante <strong>precisa ter também o ingresso do Vale dos Dinossauros</strong>.</li>
-              <li><strong>Como funciona:</strong> Circuito de arvorismo, trilhas e tirolesa em meio à floresta com réplicas de dinossauros em tamanho real.</li>
-              <li><strong>Equipamentos e segurança:</strong> Todos os equipamentos de segurança obrigatórios são fornecidos no local junto com orientação da equipe.</li>
-              <li><strong>Recomendação:</strong> Orientar o visitante a utilizar calçado fechado (tênis) e roupas confortáveis para realizar o percurso.</li>
+          <!-- Avisos Importantes -->
+          <div class="card p-4 border-l-4 border-l-amber-500 space-y-2">
+            <h3 class="font-bold text-sm text-amber-400">Avisos Importantes</h3>
+            <ul class="text-xs text-slate-300 space-y-1.5 list-disc list-inside">
+              <li><strong>Horário de funcionamento:</strong> das 10:00 às 18:00 para ambos os atrativos.</li>
+              <li><strong>Iguassu Balloon Tour:</strong> capacidade máxima de <strong>5 pessoas por cesto</strong>.</li>
+              <li><strong>Dino Adventure:</strong> para utilizar a tirolesa é obrigatório possuir o ingresso do <strong>Vale dos Dinossauros</strong>.</li>
+              <li><strong>Liberação de QR Code:</strong> o QR Code individual de cada ingresso só é liberado após a aprovação do pagamento PIX pelo operador.</li>
             </ul>
           </div>
         </div>
 
-        <div class="mt-5 p-4 rounded-xl bg-slate-800/70 border border-slate-700 text-sm text-slate-300">
-          <p>
-            <strong class="text-white">Atenção Parceiro:</strong> Os valores acima são <strong>tarifa única NET</strong> (sem variação de meia-entrada). Os QR Codes do pedido só são liberados após a aprovação do pagamento via PIX.
-          </p>
-        </div>
-      </section>
-    </div>
+        <!-- Resumo e Checkout -->
+        <div class="card p-5 h-fit space-y-4">
+          <h3 class="text-lg font-bold text-white border-b border-slate-800 pb-3">Finalizar Pedido</h3>
 
-    <!-- ABA 2: ÁREA DO PARCEIRO (CADASTRO, LOGIN E MEUS PEDIDOS) -->
-    <div id="tab-parceiro" class="hidden space-y-6">
-      
-      <!-- Box Login / Cadastro -->
-      <div id="partner-auth-box" class="max-w-md mx-auto bg-cardBg border border-slate-700 rounded-2xl p-6 shadow-xl">
-        <div class="flex gap-2 mb-5 bg-slate-900 p-1 rounded-xl border border-slate-800">
-          <button type="button" onclick="togglePartnerAuthMode('login')" id="btn-auth-mode-login" class="flex-1 py-2 rounded-lg text-sm font-bold bg-amber-500 text-slate-950 transition cursor-pointer">
-            Entrar
-          </button>
-          <button type="button" onclick="togglePartnerAuthMode('signup')" id="btn-auth-mode-signup" class="flex-1 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition cursor-pointer">
-            Criar Conta
-          </button>
-        </div>
-
-        <h2 id="partner-auth-title" class="text-xl font-bold text-white mb-1">Acesso do Parceiro (Guia / Agência)</h2>
-        <p id="partner-auth-subtitle" class="text-xs text-slate-400 mb-4">Entre para acompanhar seus pedidos, pagamentos e acessar os QR Codes emitidos.</p>
-
-        <div class="space-y-3">
-          <div id="partner-name-group" class="hidden">
-            <label class="block text-xs text-slate-400 mb-1">Nome do Guia ou Agência</label>
-            <input id="partner-name" type="text" placeholder="Ex.: Agência Cataratas / João Guia" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
-          </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">E-mail</label>
-            <input id="partner-email" type="email" placeholder="contato@suaagencia.com" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Senha</label>
-            <input id="partner-pass" type="password" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+            <label class="block text-xs text-slate-400 mb-1">Nome do Guia / Agência *</label>
+            <input type="text" id="partner-name" placeholder="Ex: Silva Tour" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
           </div>
 
-          <button id="btn-partner-submit" onclick="submitPartnerAuth()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer">
-            Entrar na Minha Área
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">E-mail ou WhatsApp (para localizar seu pedido) *</label>
+            <input type="text" id="partner-contact" placeholder="Ex: guia@email.com ou (45) 99999-9999" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+
+          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-2 text-sm">
+            <div class="flex justify-between text-slate-300">
+              <span>Total de ingressos:</span>
+              <span id="summary-count" class="font-bold">0</span>
+            </div>
+            <div class="flex justify-between text-amber-400 text-lg font-extrabold border-t border-slate-800 pt-2">
+              <span>Total NET:</span>
+              <span id="summary-total">R$ 0,00</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1.5">
+            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Pagamento via PIX (CNPJ)</p>
+            <div class="flex items-center justify-between gap-2">
+              <code class="text-sm font-bold text-white">34981025000135</code>
+              <button onclick="copyPix()" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 font-semibold">Copiar</button>
+            </div>
+          </div>
+
+          <button onclick="submitOrder()" id="btn-submit" class="w-full py-3 rounded-xl btn-primary text-sm transition">
+            Registrar Pedido e Enviar Comprovante
           </button>
-          <p id="partner-auth-error" class="text-xs text-rose-400 hidden"></p>
-          <p id="partner-auth-success" class="text-xs text-emerald-400 hidden"></p>
+          <p id="order-feedback" class="text-xs text-center hidden"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: ÁREA DO PARCEIRO -->
+    <section id="view-parceiro" class="hidden space-y-5">
+      <div class="card p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-white">Área do Parceiro — Meus Pedidos e QR Codes</h2>
+          <p class="text-xs text-slate-400 mt-1">Digite o nome da sua agência/guia ou e-mail usado na compra para visualizar seus pedidos.</p>
+        </div>
+        <div class="flex w-full sm:w-auto gap-2">
+          <input type="text" id="partner-search" placeholder="Nome ou e-mail..." class="flex-1 sm:w-64 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+          <button onclick="loadPartnerOrders()" class="px-4 py-2 rounded-lg btn-primary text-sm">Buscar</button>
         </div>
       </div>
 
-      <!-- Painel do Parceiro Logado -->
-      <div id="partner-dashboard" class="hidden space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 class="text-2xl font-bold text-white">Meus Pedidos &amp; Ingressos</h2>
-            <p class="text-xs text-amber-300 mt-0.5">
-              Parceiro: <strong id="partner-display-name" class="text-white"></strong> • <span id="partner-display-email" class="text-slate-400"></span>
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <button onclick="switchTab('loja')" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">
-              + Nova Compra
-            </button>
-            <button onclick="logoutPartner()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer">
-              Sair da Conta
-            </button>
-          </div>
-        </div>
-
-        <!-- Resumo do Parceiro -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
-            <p class="text-xs text-slate-400 uppercase font-medium">Aguardando Pagamento</p>
-            <p id="partner-stat-pending" class="text-3xl font-extrabold text-amber-400 mt-1">0</p>
-          </div>
-          <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
-            <p class="text-xs text-slate-400 uppercase font-medium">Pedidos Aprovados</p>
-            <p id="partner-stat-approved" class="text-3xl font-extrabold text-emerald-400 mt-1">0</p>
-          </div>
-          <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
-            <p class="text-xs text-slate-400 uppercase font-medium">Ingressos Comprados</p>
-            <p id="partner-stat-tickets" class="text-3xl font-extrabold text-white mt-1">0</p>
-          </div>
-        </div>
-
-        <!-- Lista de Pedidos do Parceiro -->
-        <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-6 overflow-x-auto">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h3 class="text-lg font-bold text-white">Histórico de Pedidos</h3>
-            <button onclick="renderPartnerDashboard()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
-              Atualizar Pedidos
-            </button>
-          </div>
-          <table class="w-full text-left text-sm">
-            <thead>
-              <tr class="border-b border-slate-700 text-slate-400 text-xs uppercase">
-                <th class="py-2 pr-4">Pedido</th>
-                <th class="py-2 pr-4">Data</th>
-                <th class="py-2 pr-4">Ingressos</th>
-                <th class="py-2 pr-4">Total NET</th>
-                <th class="py-2 pr-4">Status</th>
-                <th class="py-2">Ações</th>
-              </tr>
-            </thead>
-            <tbody id="partner-orders-table" class="divide-y divide-slate-800 text-slate-200"></tbody>
-          </table>
+      <div id="partner-orders-list" class="space-y-4">
+        <div class="card p-8 text-center text-slate-400 text-sm">
+          Informe seu nome ou e-mail acima e clique em <strong>Buscar</strong> para ver seus ingressos.
         </div>
       </div>
-    </div>
+    </section>
 
     <!-- ABA 3: OPERADOR / ADMIN -->
-    <div id="tab-admin" class="hidden space-y-6">
-      <div id="admin-login-box" class="max-w-md mx-auto bg-cardBg border border-slate-700 rounded-2xl p-6 shadow-xl">
-        <h2 class="text-xl font-bold text-white mb-1">Acesso Operador / Admin</h2>
-        <p class="text-xs text-slate-400 mb-4">Entre com seu e-mail e senha cadastrados no Supabase.</p>
-
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">E-mail (Supabase)</label>
-            <input id="admin-email" type="email" placeholder="seu@email.com" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Senha</label>
-            <input id="admin-pass" type="password" placeholder="••••••" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
-          </div>
-          <button onclick="loginAdmin()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer">
-            Entrar no Painel
-          </button>
-          <p id="login-error" class="text-xs text-rose-400 hidden"></p>
+    <section id="view-admin" class="hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="card p-4">
+          <p class="text-xs uppercase tracking-wider text-slate-400">Pedidos Pendentes</p>
+          <p id="stat-pending" class="text-3xl font-extrabold text-amber-400 mt-1">0</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-xs uppercase tracking-wider text-slate-400">Pedidos Aprovados</p>
+          <p id="stat-approved" class="text-3xl font-extrabold text-emerald-400 mt-1">0</p>
+        </div>
+        <div class="card p-4">
+          <p class="text-xs uppercase tracking-wider text-slate-400">Faturamento Aprovado NET</p>
+          <p id="stat-revenue" class="text-3xl font-extrabold text-white mt-1">R$ 0,00</p>
         </div>
       </div>
 
-      <!-- Painel Autenticado -->
-      <div id="admin-dashboard" class="hidden space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 class="text-2xl font-bold text-white">Painel do Operador &amp; Administração</h2>
-            <p class="text-xs text-emerald-400">Conectado ao Supabase • Aprovação por Pedido</p>
-          </div>
-          <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer">
-            Sair do Painel
-          </button>
+      <!-- Validador de Entrada -->
+      <div class="card p-5 space-y-3">
+        <div>
+          <h3 class="text-base font-bold text-white">Validar Ingresso na Entrada (Check-in)</h3>
+          <p class="text-xs text-slate-400">Leia ou digite o código individual do ingresso para dar baixa (somente pedidos aprovados são aceitos).</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input type="text" id="checkin-code" placeholder="Ex: IBT-0000-XX" class="flex-1 px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white uppercase focus:outline-none focus:border-emerald-500" />
+          <button onclick="validateTicket()" class="px-6 py-2.5 rounded-lg btn-green text-sm">Validar Entrada</button>
+        </div>
+        <p id="checkin-result" class="text-xs hidden"></p>
+      </div>
+
+      <!-- Tabela de Pedidos -->
+      <div class="card p-5 space-y-4">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h3 class="text-base font-bold text-white">Pedidos dos Parceiros (Aprovação Única)</h3>
+          <button onclick="loadAdminOrders()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">Atualizar Lista</button>
         </div>
 
-        <!-- Resumo -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
-            <p class="text-xs text-slate-400 uppercase font-medium">Pedidos Pendentes</p>
-            <p id="stat-pending-orders" class="text-3xl font-extrabold text-amber-400 mt-1">0</p>
-          </div>
-          <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
-            <p class="text-xs text-slate-400 uppercase font-medium">Pedidos Aprovados</p>
-            <p id="stat-approved-orders" class="text-3xl font-extrabold text-emerald-400 mt-1">0</p>
-          </div>
-          <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
-            <p class="text-xs text-slate-400 uppercase font-medium">Faturamento Aprovado NET</p>
-            <p id="stat-total-revenue" class="text-3xl font-extrabold text-white mt-1">R$ 0,00</p>
-          </div>
-        </div>
-
-        <!-- Validador de Código / QR Code -->
-        <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-6">
-          <h3 class="text-lg font-bold text-white mb-2">Validar Ingresso na Entrada (Check-in)</h3>
-          <p class="text-xs text-slate-400 mb-4">Leia ou digite o código individual do ingresso para dar baixa (somente pedidos aprovados são aceitos).</p>
-          <div class="flex flex-wrap gap-3">
-            <input id="validate-code-input" type="text" placeholder="IBT-0000-XX" class="flex-1 min-w-[220px] px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono uppercase focus:outline-none focus:border-emerald-500" />
-            <button onclick="validateTicketCode()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm cursor-pointer">
-              Validar Entrada
-            </button>
-          </div>
-          <div id="validate-result" class="mt-4 hidden p-3 rounded-xl text-sm font-medium"></div>
-        </div>
-
-        <!-- Tabela AGRUPADA POR PEDIDO -->
-        <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-6 overflow-x-auto">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-bold text-white">Pedidos dos Parceiros (Aprovação Única)</h3>
-            <button onclick="renderAdminDashboard()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
-              Atualizar Lista
-            </button>
-          </div>
-          <table class="w-full text-left text-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
             <thead>
-              <tr class="border-b border-slate-700 text-slate-400 text-xs uppercase">
-                <th class="py-2 pr-4">Pedido</th>
-                <th class="py-2 pr-4">Parceiro / Agência</th>
-                <th class="py-2 pr-4">Itens do Pedido</th>
-                <th class="py-2 pr-4">Total NET</th>
-                <th class="py-2 pr-4">Status</th>
-                <th class="py-2">Ação</th>
+              <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                <th class="py-3 px-2">Pedido</th>
+                <th class="py-3 px-2">Parceiro / Agência</th>
+                <th class="py-3 px-2">Itens do Pedido</th>
+                <th class="py-3 px-2">Total NET</th>
+                <th class="py-3 px-2">Status</th>
+                <th class="py-3 px-2 text-right">Ação</th>
               </tr>
             </thead>
-            <tbody id="admin-orders-table" class="divide-y divide-slate-800 text-slate-200"></tbody>
+            <tbody id="admin-orders-body" class="divide-y divide-slate-800/70">
+              <tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Carregando pedidos...</td></tr>
+            </tbody>
           </table>
         </div>
       </div>
-    </div>
+    </section>
 
   </main>
 
-  <footer class="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
-    Portal de Parceiros — Iguassu Balloon Tour &amp; Dino Adventure • Foz do Iguaçu - PR
+  <footer class="border-t border-slate-800/70 py-4 text-center text-xs text-slate-500">
+    Portal de Parceiros — Iguassu Balloon Tour & Dino Adventure • Foz do Iguaçu - PR
   </footer>
 
-  <!-- Scripts -->
   <script>
-    const SUPABASE_URL = 'https://dsmrlcmhjlqyllsevimj.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_CkokfX-NWJx0HdJfMworvg_rVZATKcL';
-    const SUPABASE_TABLE = 'tickets';
+    const SUPABASE_URL = "https://dsmrlcmhjlqyllsevimj.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_CkokfX-NWJx0HdJfMworvg_rVZATKcL";
+    const PIX_CNPJ = "34981025000135";
+    const WHATSAPP_ADMIN = "5545998588584";
 
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const STORAGE_KEY = 'iguassu_portal_tickets_v3';
-    const PARTNER_STORAGE_KEY = 'iguassu_partner_session_v1';
-    const cart = {};
-    let currentOrderId = null;
-    let currentOrderTickets = [];
-    let partnerAuthMode = 'login';
-    let currentPartner = loadSavedPartner();
+    const PRICES = { balloon: 25, dino: 40 };
+    const state = { qty: { balloon: 0, dino: 0 } };
 
-    function loadSavedPartner() {
-      try {
-        return JSON.parse(localStorage.getItem(PARTNER_STORAGE_KEY) || 'null');
-      } catch {
-        return null;
-      }
-    }
-
-    function savePartnerSession(partner) {
-      currentPartner = partner;
-      if (partner) {
-        localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(partner));
-      } else {
-        localStorage.removeItem(PARTNER_STORAGE_KEY);
-      }
-      syncPartnerUI();
-    }
-
-    function syncPartnerUI() {
-      const pill = document.getElementById('logged-partner-pill');
-      const clientInput = document.getElementById('client-name');
-      const hint = document.getElementById('partner-link-hint');
-
-      if (currentPartner) {
-        pill.textContent = `Parceiro: ${currentPartner.name}`;
-        pill.classList.remove('hidden');
-        if (clientInput && !clientInput.value.trim()) {
-          clientInput.value = currentPartner.name;
-        }
-        hint.innerHTML = `Pedido vinculado à conta <strong class="text-amber-300">${currentPartner.email}</strong>.`;
-        document.getElementById('partner-display-name').textContent = currentPartner.name;
-        document.getElementById('partner-display-email').textContent = currentPartner.email;
-      } else {
-        pill.classList.add('hidden');
-        hint.innerHTML = `Quer salvar seus pedidos na sua conta? <button type="button" onclick="switchTab('parceiro')" class="text-amber-400 underline hover:text-amber-300 cursor-pointer">Entrar / Cadastrar na Área do Parceiro</button>`;
-      }
-    }
-
-    function getLocalTickets() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      } catch {
-        return [];
-      }
-    }
-
-    function saveLocalTickets(list) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    function formatBRL(v) {
+      return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     }
 
     function switchTab(tab) {
-      const tabs = {
-        loja: document.getElementById('tab-loja'),
-        parceiro: document.getElementById('tab-parceiro'),
-        admin: document.getElementById('tab-admin')
-      };
-      const btns = {
-        loja: document.getElementById('btn-tab-loja'),
-        parceiro: document.getElementById('btn-tab-parceiro'),
-        admin: document.getElementById('btn-tab-admin')
-      };
-
-      Object.keys(tabs).forEach((k) => {
-        if (k === tab) {
-          tabs[k].classList.remove('hidden');
-          btns[k].className = 'px-3.5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold transition cursor-pointer';
-        } else {
-          tabs[k].classList.add('hidden');
-          btns[k].className = 'px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition cursor-pointer';
-        }
+      ["tarifario", "parceiro", "admin"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle("tab-active", t === tab);
       });
-
-      if (tab === 'parceiro') {
-        if (currentPartner) {
-          showPartnerDashboard();
-        } else {
-          document.getElementById('partner-auth-box').classList.remove('hidden');
-          document.getElementById('partner-dashboard').classList.add('hidden');
-        }
-      }
-
-      if (tab === 'admin' && sessionStorage.getItem('admin_logged') === '1') {
-        showAdminDashboard();
-      }
+      if (tab === "admin") loadAdminOrders();
     }
 
-    function addToCart(name, price, prefix) {
-      if (!cart[name]) cart[name] = { qty: 0, price, prefix };
-      cart[name].qty += 1;
-      renderCart();
-    }
-
-    function updateQty(name, delta) {
-      if (!cart[name]) return;
-      cart[name].qty += delta;
-      if (cart[name].qty <= 0) delete cart[name];
-      renderCart();
-    }
-
-    function formatBRL(value) {
-      return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-    }
-
-    function generateOrderId() {
-      const rand = Math.floor(1000 + Math.random() * 9000);
-      return `PED-${rand}`;
-    }
-
-    function generateUniqueCode(prefix) {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let rand1 = '';
-      let rand2 = '';
-      for (let i = 0; i < 4; i++) rand1 += Math.floor(Math.random() * 10);
-      for (let i = 0; i < 2; i++) rand2 += chars[Math.floor(Math.random() * chars.length)];
-      return `${prefix}-${rand1}-${rand2}`;
-    }
-
-    function renderCart() {
-      const container = document.getElementById('cart-items');
-      const countEl = document.getElementById('cart-count');
-      const totalEl = document.getElementById('cart-total');
-
-      const entries = Object.entries(cart);
-      let total = 0;
-      let totalItems = 0;
-
-      if (entries.length === 0) {
-        container.innerHTML = `<p class="text-center py-6 border border-dashed border-slate-700 rounded-xl">Nenhum ingresso adicionado ainda.</p>`;
-        countEl.textContent = '0 itens';
-        totalEl.textContent = 'R$ 0,00';
-        return;
-      }
-
-      container.innerHTML = entries.map(([name, item]) => {
-        const subtotal = item.qty * item.price;
-        total += subtotal;
-        totalItems += item.qty;
-        return `
-          <div class="flex items-center justify-between gap-2 bg-slate-900/80 border border-slate-700/70 rounded-xl p-3">
-            <div>
-              <p class="font-semibold text-white">${name}</p>
-              <p class="text-xs text-slate-400">${formatBRL(item.price)} cada</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="updateQty('${name}', -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">-</button>
-              <span class="w-5 text-center font-bold text-white">${item.qty}</span>
-              <button onclick="updateQty('${name}', 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">+</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      countEl.textContent = `${totalItems} ${totalItems === 1 ? 'item' : 'itens'}`;
-      totalEl.textContent = formatBRL(total);
+    function updateQty(item, delta) {
+      state.qty[item] = Math.max(0, state.qty[item] + delta);
+      document.getElementById(`qty-${item}`).textContent = state.qty[item];
+      const count = state.qty.balloon + state.qty.dino;
+      const total = state.qty.balloon * PRICES.balloon + state.qty.dino * PRICES.dino;
+      document.getElementById("summary-count").textContent = count;
+      document.getElementById("summary-total").textContent = formatBRL(total);
     }
 
     function copyPix() {
-      navigator.clipboard.writeText('34981025000135');
-      alert('Chave PIX copiada: 34981025000135');
+      navigator.clipboard.writeText(PIX_CNPJ);
+      alert("Chave PIX CNPJ copiada: " + PIX_CNPJ);
     }
 
-    async function finalizeOrderPending() {
-      const entries = Object.entries(cart);
-      if (entries.length === 0) {
-        alert('Adicione pelo menos um ingresso antes de finalizar.');
+    function generateTicketCode(prefix) {
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      const chars = Math.random().toString(36).substring(2, 4).toUpperCase();
+      return `${prefix}-${rand}-${chars}`;
+    }
+
+    async function submitOrder() {
+      const partnerName = document.getElementById("partner-name").value.trim();
+      const partnerContact = document.getElementById("partner-contact").value.trim();
+      const count = state.qty.balloon + state.qty.dino;
+      const total = state.qty.balloon * PRICES.balloon + state.qty.dino * PRICES.dino;
+      const feedback = document.getElementById("order-feedback");
+
+      if (!partnerName || !partnerContact) {
+        alert("Preencha o nome do guia/agência e seu contato (e-mail ou WhatsApp).");
+        return;
+      }
+      if (count === 0) {
+        alert("Selecione pelo menos 1 ingresso.");
         return;
       }
 
-      const rawClientName = document.getElementById('client-name').value.trim();
-      const clientName = rawClientName || (currentPartner ? currentPartner.name : 'Parceiro não informado');
-      const now = new Date().toLocaleString('pt-BR');
-      const existingLocal = getLocalTickets();
-      currentOrderId = generateOrderId();
-      currentOrderTickets = [];
+      const btn = document.getElementById("btn-submit");
+      btn.disabled = true;
+      btn.textContent = "Registrando pedido...";
 
-      entries.forEach(([name, item]) => {
-        for (let i = 0; i < item.qty; i++) {
-          const code = generateUniqueCode(item.prefix);
-          const ticket = {
-            order_id: currentOrderId,
-            code,
-            name,
-            price: item.price,
-            clientName,
-            issuedAt: now,
-            status: 'pendente'
-          };
-          currentOrderTickets.push(ticket);
-          existingLocal.unshift(ticket);
-        }
-      });
-
-      saveLocalTickets(existingLocal);
+      const orderId = "PED-" + Math.floor(1000 + Math.random() * 9000);
+      const itemsDesc = [
+        state.qty.balloon > 0 ? `${state.qty.balloon}x Iguassu Balloon Tour` : null,
+        state.qty.dino > 0 ? `${state.qty.dino}x Dino Adventure` : null
+      ].filter(Boolean).join(", ");
 
       try {
-        await supabaseClient.from(SUPABASE_TABLE).insert(currentOrderTickets);
-      } catch (err) {
-        console.warn('Aviso ao salvar no Supabase (mantido localmente):', err);
-      }
+        const { error: orderErr } = await sb.from("orders").insert({
+          id: orderId,
+          partner_name: `${partnerName} (${partnerContact})`,
+          total: total,
+          status: "Aguardando PIX"
+        });
+        if (orderErr) throw orderErr;
 
-      renderVouchersView();
-      document.getElementById('main-shop').classList.add('hidden');
-      document.getElementById('vouchers-section').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function renderVouchersView() {
-      const grid = document.getElementById('vouchers-grid');
-      const badge = document.getElementById('order-status-badge');
-      const desc = document.getElementById('order-status-desc');
-      const orderIdLabel = document.getElementById('current-order-id-label');
-      const btnPrint = document.getElementById('btn-print-vouchers');
-      grid.innerHTML = '';
-      orderIdLabel.textContent = currentOrderId || '';
-
-      const allApproved = currentOrderTickets.length > 0 && currentOrderTickets.every((t) => t.status === 'ativo' || t.status === 'utilizado');
-
-      if (allApproved) {
-        badge.textContent = 'Pedido Aprovado • QR Codes Liberados';
-        badge.className = 'text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-        desc.textContent = 'Pagamento confirmado! Todos os QR Codes deste pedido foram liberados abaixo.';
-        btnPrint.classList.remove('hidden');
-      } else {
-        badge.textContent = 'Aguardando Aprovação do Pedido';
-        badge.className = 'text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
-        desc.textContent = 'Faça o PIX (CNPJ: 34981025000135) e envie o comprovante no WhatsApp. Assim que o pedido for aprovado, clique em "Verificar Aprovação" para liberar todos os QR Codes.';
-        btnPrint.classList.add('hidden');
-      }
-
-      currentOrderTickets.forEach((t, idx) => {
-        const isBalloon = t.code.startsWith('IBT');
-        const logoFile = isBalloon ? 'iguassu-balloon.jpg' : 'dino-adventure.jpg';
-        const isPaid = t.status === 'ativo' || t.status === 'utilizado';
-        const accentText = isBalloon ? 'text-amber-400' : 'text-emerald-400';
-        const accentBorder = isPaid ? 'border-emerald-500/40' : 'border-amber-500/40';
-        const extraNote = isBalloon
-          ? 'Horário: 10h às 18h • Até 5 pessoas por vez no cesto.'
-          : 'Horário: 10h às 18h • Tirolesa exige ingresso do Vale dos Dinossauros.';
-
-        const card = document.createElement('div');
-        card.className = `voucher-card bg-slate-900 border ${accentBorder} rounded-2xl p-5 flex flex-col items-center text-center shadow-md`;
-
-        const qrBlock = isPaid
-          ? `<div id="qr-${t.code}" class="bg-white p-3 rounded-xl my-4"></div>`
-          : `<div class="my-4 w-full py-10 px-4 rounded-xl bg-slate-800/80 border border-dashed border-amber-500/50 text-amber-300 text-xs font-semibold">
-               🔒 QR Code bloqueado<br/><span class="text-slate-400 font-normal">Aguardando aprovação do pedido ${currentOrderId}</span>
-             </div>`;
-
-        card.innerHTML = `
-          <img src="${logoFile}" alt="${t.name}" class="h-12 w-12 rounded-xl object-cover border border-slate-700 mb-2" />
-          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">${currentOrderId} • Ingresso #${idx + 1}</span>
-          <h4 class="text-lg font-bold ${accentText} mt-1">${t.name}</h4>
-          <p class="text-xs text-slate-400 mt-0.5">Parceiro: ${t.clientName}</p>
-          ${qrBlock}
-          <div class="w-full bg-slate-800/80 border border-slate-700 rounded-lg py-2 px-3">
-            <p class="text-[11px] uppercase text-slate-400">Código Individual</p>
-            <p class="font-mono text-base font-bold text-white tracking-wider">${t.code}</p>
-          </div>
-          <div class="w-full mt-3 pt-3 border-t border-slate-700/70 text-[11px] text-slate-400 space-y-1">
-            <p>Valor NET: <strong class="text-white">${formatBRL(t.price)}</strong> • Emissão: ${t.issuedAt}</p>
-            <p>${extraNote}</p>
-          </div>
-        `;
-        grid.appendChild(card);
-
-        if (isPaid) {
-          new QRCode(document.getElementById(`qr-${t.code}`), {
-            text: t.code,
-            width: 148,
-            height: 148,
-            colorDark: '#0b1220',
-            colorLight: '#ffffff',
-            correctLevel: QRCode.CorrectLevel.H
+        const ticketRows = [];
+        for (let i = 0; i < state.qty.balloon; i++) {
+          ticketRows.push({
+            order_id: orderId,
+            product_name: "Iguassu Balloon Tour",
+            code: generateTicketCode("IBT"),
+            status: "Aguardando Aprovação"
           });
         }
-      });
-    }
+        for (let i = 0; i < state.qty.dino; i++) {
+          ticketRows.push({
+            order_id: orderId,
+            product_name: "Dino Adventure",
+            code: generateTicketCode("DINO"),
+            status: "Aguardando Aprovação"
+          });
+        }
 
-    async function refreshCurrentVouchersStatus() {
-      const localTickets = getLocalTickets();
-      let remoteTickets = [];
-      try {
-        const { data } = await supabaseClient.from(SUPABASE_TABLE).select('*').eq('order_id', currentOrderId);
-        if (data) remoteTickets = data;
+        const { error: ticketErr } = await sb.from("tickets").insert(ticketRows);
+        if (ticketErr) throw ticketErr;
+
+        feedback.className = "text-xs text-center text-emerald-400";
+        feedback.textContent = `Pedido ${orderId} registrado! Envie o comprovante no WhatsApp.`;
+        feedback.classList.remove("hidden");
+
+        document.getElementById("partner-search").value = partnerName;
+
+        const msg = encodeURIComponent(
+          `Olá! Novo pedido aguardando aprovação no Portal de Parceiros:\n` +
+          `Pedido: ${orderId}\n` +
+          `Parceiro: ${partnerName}\n` +
+          `Itens: ${itemsDesc}\n` +
+          `Quantidade: ${count} ingresso(s)\n` +
+          `Total NET: ${formatBRL(total)}\n\n` +
+          `Estou enviando o comprovante PIX (CNPJ: ${PIX_CNPJ}) para liberação do pedido.`
+        );
+        window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${msg}`, "_blank");
+
+        state.qty = { balloon: 0, dino: 0 };
+        document.getElementById("qty-balloon").textContent = "0";
+        document.getElementById("qty-dino").textContent = "0";
+        document.getElementById("summary-count").textContent = "0";
+        document.getElementById("summary-total").textContent = "R$ 0,00";
       } catch (err) {
-        console.warn('Erro ao consultar Supabase:', err);
-      }
-
-      currentOrderTickets = currentOrderTickets.map((t) => {
-        const r = remoteTickets.find((x) => x.code === t.code);
-        if (r) return { ...t, status: r.status };
-        const l = localTickets.find((x) => x.code === t.code);
-        if (l) return { ...t, status: l.status };
-        return t;
-      });
-
-      renderVouchersView();
-    }
-
-    function sendOrderWhatsApp() {
-      if (currentOrderTickets.length === 0) return;
-
-      const total = currentOrderTickets.reduce((acc, t) => acc + t.price, 0);
-      const client = currentOrderTickets[0].clientName;
-      let msg = `Olá! Novo pedido aguardando aprovação no Portal de Parceiros:%0A`;
-      msg += `*Pedido:* ${currentOrderId}%0A`;
-      msg += `*Parceiro:* ${encodeURIComponent(client)}%0A`;
-      msg += `*Quantidade:* ${currentOrderTickets.length} ingresso(s)%0A`;
-      msg += `*Total NET:* *${formatBRL(total)}*%0A%0A`;
-      msg += `Estou enviando o comprovante PIX (CNPJ: 34981025000135) para liberação do pedido.`;
-      window.open(`https://wa.me/5545998588584?text=${msg}`, '_blank');
-    }
-
-    function newOrder() {
-      Object.keys(cart).forEach((k) => delete cart[k]);
-      currentOrderId = null;
-      currentOrderTickets = [];
-      document.getElementById('client-name').value = currentPartner ? currentPartner.name : '';
-      renderCart();
-      document.getElementById('vouchers-section').classList.add('hidden');
-      document.getElementById('main-shop').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // =========================================
-    // ÁREA DO PARCEIRO (CADASTRO / LOGIN / MEUS PEDIDOS)
-    // =========================================
-    function togglePartnerAuthMode(mode) {
-      partnerAuthMode = mode;
-      const btnLogin = document.getElementById('btn-auth-mode-login');
-      const btnSignup = document.getElementById('btn-auth-mode-signup');
-      const nameGroup = document.getElementById('partner-name-group');
-      const title = document.getElementById('partner-auth-title');
-      const subtitle = document.getElementById('partner-auth-subtitle');
-      const submitBtn = document.getElementById('btn-partner-submit');
-      const errEl = document.getElementById('partner-auth-error');
-      const okEl = document.getElementById('partner-auth-success');
-      errEl.classList.add('hidden');
-      okEl.classList.add('hidden');
-
-      if (mode === 'login') {
-        btnLogin.className = 'flex-1 py-2 rounded-lg text-sm font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
-        btnSignup.className = 'flex-1 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition cursor-pointer';
-        nameGroup.classList.add('hidden');
-        title.textContent = 'Acesso do Parceiro (Guia / Agência)';
-        subtitle.textContent = 'Entre para acompanhar seus pedidos, pagamentos e acessar os QR Codes emitidos.';
-        submitBtn.textContent = 'Entrar na Minha Área';
-      } else {
-        btnSignup.className = 'flex-1 py-2 rounded-lg text-sm font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
-        btnLogin.className = 'flex-1 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition cursor-pointer';
-        nameGroup.classList.remove('hidden');
-        title.textContent = 'Cadastrar Guia / Agência';
-        subtitle.textContent = 'Crie sua conta para salvar e consultar todos os seus ingressos comprados.';
-        submitBtn.textContent = 'Criar Minha Conta';
+        feedback.className = "text-xs text-center text-red-400";
+        feedback.textContent = "Erro ao registrar no Supabase: " + err.message;
+        feedback.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Registrar Pedido e Enviar Comprovante";
       }
     }
 
-    async function submitPartnerAuth() {
-      const email = document.getElementById('partner-email').value.trim().toLowerCase();
-      const pass = document.getElementById('partner-pass').value;
-      const name = document.getElementById('partner-name').value.trim();
-      const errEl = document.getElementById('partner-auth-error');
-      const okEl = document.getElementById('partner-auth-success');
-      errEl.classList.add('hidden');
-      okEl.classList.add('hidden');
-
-      if (!email || !pass) {
-        errEl.textContent = 'Preencha e-mail e senha.';
-        errEl.classList.remove('hidden');
+    async function loadPartnerOrders() {
+      const term = document.getElementById("partner-search").value.trim().toLowerCase();
+      const container = document.getElementById("partner-orders-list");
+      if (!term) {
+        alert("Digite seu nome ou e-mail para buscar.");
         return;
       }
 
-      if (partnerAuthMode === 'signup') {
-        if (!name) {
-          errEl.textContent = 'Informe o nome do guia ou agência.';
-          errEl.classList.remove('hidden');
-          return;
-        }
-        const { data, error } = await supabaseClient.auth.signUp({
-          email,
-          password: pass,
-          options: { data: { partner_name: name } }
-        });
+      container.innerHTML = `<div class="card p-6 text-center text-slate-400 text-sm">Buscando pedidos...</div>`;
 
-        if (error) {
-          errEl.textContent = 'Erro ao cadastrar: ' + error.message;
-          errEl.classList.remove('hidden');
-          return;
-        }
+      const { data: orders, error } = await sb
+        .from("orders")
+        .select("*")
+        .order("id", { ascending: false });
 
-        if (data?.session) {
-          savePartnerSession({ email, name });
-          showPartnerDashboard();
-        } else {
-          okEl.textContent = 'Conta criada! Se o Supabase exigir confirmação, verifique seu e-mail e depois clique em Entrar.';
-          okEl.classList.remove('hidden');
-        }
-      } else {
-        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
-        if (error) {
-          errEl.textContent = 'E-mail ou senha inválidos.';
-          errEl.classList.remove('hidden');
-          return;
-        }
-
-        const partnerName = data.user?.user_metadata?.partner_name || email.split('@')[0];
-        savePartnerSession({ email, name: partnerName });
-        showPartnerDashboard();
-      }
-    }
-
-    function logoutPartner() {
-      savePartnerSession(null);
-      supabaseClient.auth.signOut();
-      document.getElementById('partner-dashboard').classList.add('hidden');
-      document.getElementById('partner-auth-box').classList.remove('hidden');
-    }
-
-    function showPartnerDashboard() {
-      document.getElementById('partner-auth-box').classList.add('hidden');
-      document.getElementById('partner-dashboard').classList.remove('hidden');
-      syncPartnerUI();
-      renderPartnerDashboard();
-    }
-
-    async function renderPartnerDashboard() {
-      if (!currentPartner) return;
-
-      let tickets = getLocalTickets();
-      try {
-        const { data } = await supabaseClient.from(SUPABASE_TABLE).select('*').order('issuedAt', { ascending: false });
-        if (data && data.length > 0) tickets = data;
-      } catch (err) {
-        console.warn('Erro ao buscar pedidos no Supabase:', err);
-      }
-
-      const partnerEmail = currentPartner.email.toLowerCase();
-      const partnerName = currentPartner.name.toLowerCase();
-
-      // Filtra apenas os ingressos pertencentes ao nome ou e-mail deste parceiro
-      const myTickets = tickets.filter((t) => {
-        const cn = String(t.clientName || '').toLowerCase();
-        return cn === partnerEmail || cn === partnerName || cn.includes(partnerEmail) || (partnerName.length > 2 && cn.includes(partnerName));
-      });
-
-      const ordersMap = {};
-      myTickets.forEach((t) => {
-        const oid = t.order_id || t.code;
-        if (!ordersMap[oid]) {
-          ordersMap[oid] = {
-            orderId: oid,
-            issuedAt: t.issuedAt || '-',
-            total: 0,
-            items: [],
-            hasPending: false,
-            allUsed: true
-          };
-        }
-        ordersMap[oid].total += Number(t.price || 0);
-        ordersMap[oid].items.push(t);
-        if (t.status === 'pendente') ordersMap[oid].hasPending = true;
-        if (t.status !== 'utilizado') ordersMap[oid].allUsed = false;
-      });
-
-      const orders = Object.values(ordersMap);
-      const pendingCount = orders.filter((o) => o.hasPending).length;
-      const approvedCount = orders.filter((o) => !o.hasPending).length;
-
-      document.getElementById('partner-stat-pending').textContent = pendingCount;
-      document.getElementById('partner-stat-approved').textContent = approvedCount;
-      document.getElementById('partner-stat-tickets').textContent = myTickets.length;
-
-      const tbody = document.getElementById('partner-orders-table');
-      if (orders.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">Você ainda não possui pedidos vinculados a <strong>${currentPartner.name}</strong> ou <strong>${currentPartner.email}</strong>.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = orders.map((o) => {
-        const summary = {};
-        o.items.forEach((i) => {
-          summary[i.name] = (summary[i.name] || 0) + 1;
-        });
-        const itemsText = Object.entries(summary).map(([n, q]) => `${q}x ${n}`).join(', ');
-
-        let badge = '';
-        let action = '';
-        if (o.hasPending) {
-          badge = `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold">Aguardando PIX</span>`;
-          action = `
-            <div class="flex flex-wrap gap-1.5">
-              <button onclick="openPartnerOrder('${o.orderId}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium cursor-pointer">Ver Pedido</button>
-              <button onclick="copyPix()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold cursor-pointer">Copiar PIX</button>
-            </div>
-          `;
-        } else if (o.allUsed) {
-          badge = `<span class="px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 text-xs">Concluído</span>`;
-          action = `<button onclick="openPartnerOrder('${o.orderId}')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs cursor-pointer">Ver Detalhes</button>`;
-        } else {
-          badge = `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold">Aprovado</span>`;
-          action = `<button onclick="openPartnerOrder('${o.orderId}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">Ver QR Codes</button>`;
-        }
-
-        return `
-          <tr>
-            <td class="py-3 pr-4 font-mono font-bold text-amber-400">${o.orderId}</td>
-            <td class="py-3 pr-4 text-xs text-slate-400">${o.issuedAt}</td>
-            <td class="py-3 pr-4 text-xs text-slate-300">${itemsText}</td>
-            <td class="py-3 pr-4 font-bold text-white">${formatBRL(o.total)}</td>
-            <td class="py-3 pr-4">${badge}</td>
-            <td class="py-3">${action}</td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    async function openPartnerOrder(orderId) {
-      let tickets = getLocalTickets();
-      try {
-        const { data } = await supabaseClient.from(SUPABASE_TABLE).select('*').eq('order_id', orderId);
-        if (data && data.length > 0) tickets = data;
-      } catch (err) {
-        console.warn('Erro ao abrir pedido no Supabase:', err);
-      }
-
-      currentOrderId = orderId;
-      currentOrderTickets = tickets.filter((t) => (t.order_id || t.code) === orderId);
-      if (currentOrderTickets.length === 0) {
-        alert('Pedido não encontrado.');
-        return;
-      }
-
-      switchTab('loja');
-      renderVouchersView();
-      document.getElementById('main-shop').classList.add('hidden');
-      document.getElementById('vouchers-section').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // =========================================
-    // ADMIN / APROVAÇÃO POR PEDIDO
-    // =========================================
-    async function loginAdmin() {
-      const email = document.getElementById('admin-email').value.trim();
-      const pass = document.getElementById('admin-pass').value;
-      const errEl = document.getElementById('login-error');
-      errEl.classList.add('hidden');
-
-      const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
       if (error) {
-        errEl.textContent = 'Erro no login: ' + error.message;
-        errEl.classList.remove('hidden');
+        container.innerHTML = `<div class="card p-6 text-center text-red-400 text-sm">Erro ao carregar pedidos: ${error.message}</div>`;
         return;
       }
 
-      sessionStorage.setItem('admin_logged', '1');
-      showAdminDashboard();
-    }
-
-    function logoutAdmin() {
-      sessionStorage.removeItem('admin_logged');
-      supabaseClient.auth.signOut();
-      document.getElementById('admin-dashboard').classList.add('hidden');
-      document.getElementById('admin-login-box').classList.remove('hidden');
-    }
-
-    function showAdminDashboard() {
-      document.getElementById('admin-login-box').classList.add('hidden');
-      document.getElementById('admin-dashboard').classList.remove('hidden');
-      renderAdminDashboard();
-    }
-
-    async function approveWholeOrder(orderId) {
-      const local = getLocalTickets();
-      const updated = local.map((t) => {
-        if ((t.order_id || t.code) === orderId && t.status === 'pendente') {
-          return { ...t, status: 'ativo' };
-        }
-        return t;
-      });
-      saveLocalTickets(updated);
-
-      try {
-        await supabaseClient
-          .from(SUPABASE_TABLE)
-          .update({ status: 'ativo' })
-          .eq('order_id', orderId)
-          .eq('status', 'pendente');
-      } catch (err) {
-        console.warn('Erro ao aprovar pedido no Supabase:', err);
-      }
-
-      renderAdminDashboard();
-    }
-
-    async function renderAdminDashboard() {
-      let tickets = getLocalTickets();
-
-      try {
-        const { data } = await supabaseClient.from(SUPABASE_TABLE).select('*').order('issuedAt', { ascending: false });
-        if (data && data.length > 0) tickets = data;
-      } catch (err) {
-        console.warn('Erro ao buscar no Supabase:', err);
-      }
-
-      const ordersMap = {};
-      tickets.forEach((t) => {
-        const oid = t.order_id || t.code;
-        if (!ordersMap[oid]) {
-          ordersMap[oid] = {
-            orderId: oid,
-            clientName: t.clientName || '-',
-            issuedAt: t.issuedAt || '-',
-            total: 0,
-            items: [],
-            hasPending: false,
-            allUsed: true
-          };
-        }
-        ordersMap[oid].total += Number(t.price || 0);
-        ordersMap[oid].items.push(t);
-        if (t.status === 'pendente') ordersMap[oid].hasPending = true;
-        if (t.status !== 'utilizado') ordersMap[oid].allUsed = false;
-      });
-
-      const orders = Object.values(ordersMap);
-      const pendingOrders = orders.filter((o) => o.hasPending).length;
-      const approvedOrders = orders.filter((o) => !o.hasPending);
-      const revenue = approvedOrders.reduce((acc, o) => acc + o.total, 0);
-
-      document.getElementById('stat-pending-orders').textContent = pendingOrders;
-      document.getElementById('stat-approved-orders').textContent = approvedOrders.length;
-      document.getElementById('stat-total-revenue').textContent = formatBRL(revenue);
-
-      const tbody = document.getElementById('admin-orders-table');
-      if (orders.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">Nenhum pedido registrado ainda.</td></tr>`;
+      const filtered = (orders || []).filter(o => (o.partner_name || "").toLowerCase().includes(term));
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="card p-6 text-center text-slate-400 text-sm">Nenhum pedido encontrado para "${term}".</div>`;
         return;
       }
 
-      tbody.innerHTML = orders.map((o) => {
-        const summary = {};
-        o.items.forEach((i) => {
-          summary[i.name] = (summary[i.name] || 0) + 1;
-        });
-        const itemsText = Object.entries(summary).map(([n, q]) => `${q}x ${n}`).join(', ');
+      const orderIds = filtered.map(o => o.id);
+      const { data: tickets } = await sb.from("tickets").select("*").in("order_id", orderIds);
 
-        let badge = '';
-        let action = '';
-        if (o.hasPending) {
-          badge = `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold">Aguardando PIX</span>`;
-          action = `<button onclick="approveWholeOrder('${o.orderId}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">Aprovar Pedido</button>`;
-        } else if (o.allUsed) {
-          badge = `<span class="px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 text-xs">Concluído</span>`;
-          action = `<span class="text-xs text-slate-500">Todos utilizados</span>`;
+      container.innerHTML = "";
+      for (const order of filtered) {
+        const orderTickets = (tickets || []).filter(t => t.order_id === order.id);
+        const approved = order.status === "Aprovado";
+
+        const card = document.createElement("div");
+        card.className = "card p-5 space-y-4";
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <span class="font-bold text-amber-400">${order.id}</span>
+              <span class="text-xs text-slate-400 ml-2">${order.partner_name || ""}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="font-bold text-white">${formatBRL(order.total)}</span>
+              <span class="text-xs px-2.5 py-1 rounded-full font-semibold ${approved ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-400"}">
+                ${approved ? "Aprovado • QR Liberado" : order.status}
+              </span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4" id="qr-grid-${order.id}">
+            ${approved
+              ? orderTickets.map(t => `
+                  <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col items-center text-center gap-2">
+                    <p class="text-xs font-bold text-white">${t.product_name || "Ingresso"}</p>
+                    <div id="qr-${t.code}" class="bg-white p-2 rounded-lg"></div>
+                    <code class="text-xs font-bold text-amber-400">${t.code}</code>
+                    <span class="text-[11px] ${t.status === "Utilizado" ? "text-slate-400" : "text-emerald-400"}">${t.status}</span>
+                  </div>
+                `).join("")
+              : `<div class="col-span-full text-xs text-slate-400 bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-center">
+                  Os QR Codes deste pedido serão liberados aqui assim que o operador aprovar o pagamento PIX.
+                 </div>`
+            }
+          </div>
+        `;
+        container.appendChild(card);
+
+        if (approved) {
+          orderTickets.forEach(t => {
+            const el = document.getElementById(`qr-${t.code}`);
+            if (el) new QRCode(el, { text: t.code, width: 110, height: 110 });
+          });
+        }
+      }
+    }
+
+    async function loadAdminOrders() {
+      const tbody = document.getElementById("admin-orders-body");
+      tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Carregando...</td></tr>`;
+
+      const { data: orders, error } = await sb
+        .from("orders")
+        .select("*")
+        .order("id", { ascending: false });
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-red-400 text-xs">Erro: ${error.message}</td></tr>`;
+        return;
+      }
+
+      const { data: tickets } = await sb.from("tickets").select("*");
+
+      let pendingCount = 0;
+      let approvedCount = 0;
+      let revenue = 0;
+
+      tbody.innerHTML = (orders || []).map(o => {
+        const isApproved = o.status === "Aprovado";
+        if (isApproved) {
+          approvedCount++;
+          revenue += Number(o.total || 0);
         } else {
-          badge = `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold">Aprovado</span>`;
-          action = `<span class="text-xs text-emerald-400">QR Codes Liberados</span>`;
+          pendingCount++;
         }
+
+        const oTickets = (tickets || []).filter(t => t.order_id === o.id);
+        const counts = {};
+        oTickets.forEach(t => {
+          const n = t.product_name || "Ingresso";
+          counts[n] = (counts[n] || 0) + 1;
+        });
+        const itemsText = Object.entries(counts).map(([k, v]) => `${v}x ${k}`).join(", ") || "—";
 
         return `
-          <tr>
-            <td class="py-3 pr-4 font-mono font-bold text-amber-400">${o.orderId}</td>
-            <td class="py-3 pr-4">${o.clientName}</td>
-            <td class="py-3 pr-4 text-xs text-slate-300">${itemsText}</td>
-            <td class="py-3 pr-4 font-bold text-white">${formatBRL(o.total)}</td>
-            <td class="py-3 pr-4">${badge}</td>
-            <td class="py-3">${action}</td>
+          <tr class="hover:bg-slate-800/30">
+            <td class="py-3 px-2 font-bold text-amber-400 whitespace-nowrap">${o.id}</td>
+            <td class="py-3 px-2 text-slate-200">${o.partner_name || "Parceiro não informado"}</td>
+            <td class="py-3 px-2 text-slate-300 text-xs">${itemsText}</td>
+            <td class="py-3 px-2 font-bold text-white whitespace-nowrap">${formatBRL(o.total)}</td>
+            <td class="py-3 px-2">
+              <span class="text-xs px-2.5 py-1 rounded-full font-semibold ${isApproved ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-400"}">
+                ${isApproved ? "Aprovado" : o.status}
+              </span>
+            </td>
+            <td class="py-3 px-2 text-right whitespace-nowrap">
+              ${isApproved
+                ? `<span class="text-xs text-emerald-400 font-semibold">QR Codes Liberados</span>`
+                : `<button onclick="approveOrder('${o.id}')" class="px-3 py-1.5 rounded-lg btn-green text-xs">Aprovar Pedido</button>`
+              }
+            </td>
           </tr>
         `;
-      }).join('');
+      }).join("") || `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Nenhum pedido encontrado.</td></tr>`;
+
+      document.getElementById("stat-pending").textContent = pendingCount;
+      document.getElementById("stat-approved").textContent = approvedCount;
+      document.getElementById("stat-revenue").textContent = formatBRL(revenue);
     }
 
-    async function validateTicketCode() {
-      const code = document.getElementById('validate-code-input').value.trim().toUpperCase();
-      const resEl = document.getElementById('validate-result');
-      resEl.classList.remove('hidden', 'bg-emerald-500/20', 'text-emerald-300', 'bg-rose-500/20', 'text-rose-300', 'bg-amber-500/20', 'text-amber-300');
+    async function approveOrder(orderId) {
+      if (!confirm(`Confirmar aprovação do pedido ${orderId} e liberar todos os QR Codes?`)) return;
 
-      if (!code) {
-        resEl.textContent = 'Digite um código válido.';
-        resEl.classList.add('bg-amber-500/20', 'text-amber-300');
-        return;
-      }
+      const { error: err1 } = await sb.from("orders").update({ status: "Aprovado" }).eq("id", orderId);
+      if (err1) { alert("Erro ao aprovar pedido: " + err1.message); return; }
 
-      const tickets = getLocalTickets();
-      const found = tickets.find((t) => t.code === code);
-
-      if (!found) {
-        resEl.textContent = `Código ${code} não encontrado.`;
-        resEl.classList.add('bg-rose-500/20', 'text-rose-300');
-        return;
-      }
-
-      if (found.status === 'pendente') {
-        resEl.textContent = `BLOQUEADO: O pedido ${found.order_id || ''} deste ingresso ainda NÃO foi aprovado.`;
-        resEl.classList.add('bg-amber-500/20', 'text-amber-300');
-        return;
-      }
-
-      if (found.status === 'utilizado') {
-        resEl.textContent = `Atenção: O ingresso ${code} (${found.name}) JÁ FOI UTILIZADO.`;
-        resEl.classList.add('bg-amber-500/20', 'text-amber-300');
-        return;
-      }
-
-      found.status = 'utilizado';
-      saveLocalTickets(tickets);
-
-      try {
-        await supabaseClient.from(SUPABASE_TABLE).update({ status: 'utilizado' }).eq('code', code);
-      } catch (err) {
-        console.warn('Erro ao atualizar no Supabase:', err);
-      }
-
-      resEl.textContent = `Entrada LIBERADA: ${found.name} — Código ${code} (${found.clientName}).`;
-      resEl.classList.add('bg-emerald-500/20', 'text-emerald-300');
-      document.getElementById('validate-code-input').value = '';
-      renderAdminDashboard();
+      await sb.from("tickets").update({ status: "Liberado" }).eq("order_id", orderId);
+      loadAdminOrders();
     }
 
-    // Inicializar estado do parceiro logado ao carregar a página
-    syncPartnerUI();
+    async function validateTicket() {
+      const code = document.getElementById("checkin-code").value.trim().toUpperCase();
+      const resEl = document.getElementById("checkin-result");
+      if (!code) return;
+
+      const { data: ticket, error } = await sb.from("tickets").select("*").eq("code", code).single();
+      resEl.classList.remove("hidden");
+
+      if (error || !ticket) {
+        resEl.className = "text-xs text-red-400 font-semibold";
+        resEl.textContent = `Código "${code}" não encontrado.`;
+        return;
+      }
+      if (ticket.status === "Aguardando Aprovação") {
+        resEl.className = "text-xs text-amber-400 font-semibold";
+        resEl.textContent = `Ingresso ${code} pertence a um pedido ainda NÃO aprovado.`;
+        return;
+      }
+      if (ticket.status === "Utilizado") {
+        resEl.className = "text-xs text-slate-400 font-semibold";
+        resEl.textContent = `Ingresso ${code} já foi utilizado anteriormente.`;
+        return;
+      }
+
+      await sb.from("tickets").update({ status: "Utilizado" }).eq("code", code);
+      resEl.className = "text-xs text-emerald-400 font-semibold";
+      resEl.textContent = `Check-in confirmado! Ingresso ${code} (${ticket.product_name}) baixado com sucesso.`;
+      document.getElementById("checkin-code").value = "";
+    }
+
+    switchTab("tarifario");
   </script>
 </body>
 </html>
