@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal de Parceiros — Iguassu Balloon Tour & Dino Adventure</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Biblioteca para gerar QR Code no navegador -->
+  <!-- Biblioteca para gerar QR Code -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Cliente Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -24,7 +26,7 @@
   <style>
     @media print {
       body { background: #ffffff !important; color: #000000 !important; }
-      header, footer, #main-shop, #avisos-section, .no-print { display: none !important; }
+      header, footer, #tab-loja, #tab-admin, #avisos-section, .no-print { display: none !important; }
       #vouchers-section { display: block !important; margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; }
       .voucher-card { break-inside: avoid; border: 1px solid #cbd5e1 !important; background: #ffffff !important; color: #0f172a !important; }
     }
@@ -36,8 +38,9 @@
   <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-40">
     <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center font-bold text-amber-400">
-          IB
+        <div class="flex items-center gap-2">
+          <img src="iguassu-balloon.jpg" alt="Iguassu Balloon Tour" class="h-10 w-10 rounded-lg object-cover border border-amber-400/40" />
+          <img src="dino-adventure.jpg" alt="Dino Adventure" class="h-10 w-10 rounded-lg object-cover border border-emerald-400/40" />
         </div>
         <div>
           <h1 class="text-lg font-bold leading-tight text-white">Portal de Parceiros</h1>
@@ -45,11 +48,14 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3 text-sm">
-        <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium">
-          ● Operação Ativa (10h às 18h)
-        </span>
-        <a href="https://wa.me/5545998588584" target="_blank" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <button onclick="switchTab('loja')" id="btn-tab-loja" class="px-3.5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold transition cursor-pointer">
+          Tarifário &amp; Compra
+        </button>
+        <button onclick="switchTab('admin')" id="btn-tab-admin" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition cursor-pointer">
+          Operador / Admin
+        </button>
+        <a href="https://wa.me/5545998588584" target="_blank" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
           Suporte: (45) 99858-8584
         </a>
       </div>
@@ -58,199 +64,298 @@
 
   <!-- Conteúdo Principal -->
   <main class="max-w-6xl mx-auto px-4 py-8 flex-1 w-full">
-    
-    <!-- Seção da Loja / Tarifário -->
-    <div id="main-shop">
-      <div class="mb-8">
-        <h2 class="text-2xl md:text-3xl font-bold text-white">Tarifário Oficial de Parceiros (NET)</h2>
-        <p class="text-slate-400 mt-1">Valores únicos exclusivos para agências, hotéis, motoristas e guias credenciados.</p>
-      </div>
 
-      <!-- Grid Principal: Atrações + Carrinho -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        
-        <!-- Coluna das Atrações (2/3) -->
-        <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- ABA 1: LOJA / TARIFÁRIO -->
+    <div id="tab-loja">
+      <div id="main-shop">
+        <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 class="text-2xl md:text-3xl font-bold text-white">Tarifário Oficial de Parceiros (NET)</h2>
+            <p class="text-slate-400 mt-1">Valores únicos exclusivos para agências, hotéis, motoristas e guias credenciados.</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-semibold">
+            ● Operação Ativa • Todos os dias, 10h às 18h
+          </span>
+        </div>
+
+        <!-- Grid Principal: Atrações + Carrinho -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
           
-          <!-- Card 1: Iguassu Balloon Tour -->
-          <div class="bg-cardBg border border-slate-700/80 rounded-2xl overflow-hidden flex flex-col shadow-lg">
-            <div class="h-2 bg-gradient-to-r from-amber-500 to-orange-500"></div>
-            <div class="p-6 flex-1 flex flex-col">
-              <div class="flex items-start justify-between gap-2 mb-3">
-                <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                  Realidade Virtual 6D
-                </span>
-                <span class="text-xs text-emerald-400 font-semibold">● Disponível</span>
-              </div>
-              
-              <h3 class="text-xl font-bold text-white">Iguassu Balloon Tour</h3>
-              <p class="text-sm text-slate-400 mt-2 flex-1">
-                Experiência imersiva de 10 minutos em um cesto de balão real com óculos VR 6D, sobrevoando os principais atrativos de Foz do Iguaçu.
-              </p>
-              <p class="text-xs text-amber-300/90 mt-3 font-medium">
-                Horário: 10h às 18h • Até 5 pessoas por vez no cesto
-              </p>
-
-              <div class="mt-5 pt-4 border-t border-slate-700/70 flex items-end justify-between">
-                <div>
-                  <p class="text-xs text-slate-400 uppercase font-medium">Tarifa Única NET</p>
-                  <p class="text-3xl font-extrabold text-amber-400">R$ 25,00</p>
+          <!-- Coluna das Atrações (2/3) -->
+          <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <!-- Card 1: Iguassu Balloon Tour -->
+            <div class="bg-cardBg border border-slate-700/80 rounded-2xl overflow-hidden flex flex-col shadow-lg">
+              <div class="h-2 bg-gradient-to-r from-amber-500 to-orange-500"></div>
+              <div class="p-6 flex-1 flex flex-col">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                  <img src="iguassu-balloon.jpg" alt="Iguassu Balloon Tour" class="h-12 w-12 rounded-xl object-cover border border-amber-500/30" />
+                  <div class="flex flex-col items-end gap-1">
+                    <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      Realidade Virtual 6D
+                    </span>
+                    <span class="text-xs text-emerald-400 font-semibold">● Disponível</span>
+                  </div>
                 </div>
-                <button onclick="addToCart('Iguassu Balloon Tour', 25, 'IBT')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition cursor-pointer">
-                  + Adicionar
-                </button>
+                
+                <h3 class="text-xl font-bold text-white">Iguassu Balloon Tour</h3>
+                <p class="text-sm text-slate-400 mt-2 flex-1">
+                  Experiência imersiva de 10 minutos em um cesto de balão real com óculos VR 6D, sobrevoando os principais atrativos de Foz do Iguaçu.
+                </p>
+                <p class="text-xs text-amber-300/90 mt-3 font-medium">
+                  Horário: 10h às 18h • Até 5 pessoas por vez no cesto
+                </p>
+
+                <div class="mt-5 pt-4 border-t border-slate-700/70 flex items-end justify-between">
+                  <div>
+                    <p class="text-xs text-slate-400 uppercase font-medium">Tarifa Única NET</p>
+                    <p class="text-3xl font-extrabold text-amber-400">R$ 25,00</p>
+                  </div>
+                  <button onclick="addToCart('Iguassu Balloon Tour', 25, 'IBT')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+                    + Adicionar
+                  </button>
+                </div>
               </div>
             </div>
+
+            <!-- Card 2: Dino Adventure -->
+            <div class="bg-cardBg border border-slate-700/80 rounded-2xl overflow-hidden flex flex-col shadow-lg">
+              <div class="h-2 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+              <div class="p-6 flex-1 flex flex-col">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                  <img src="dino-adventure.jpg" alt="Dino Adventure" class="h-12 w-12 rounded-xl object-cover border border-emerald-500/30" />
+                  <div class="flex flex-col items-end gap-1">
+                    <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      Aventura &amp; Arvorismo
+                    </span>
+                    <span class="text-xs text-emerald-400 font-semibold">● Em Operação</span>
+                  </div>
+                </div>
+                
+                <h3 class="text-xl font-bold text-white">Dino Adventure</h3>
+                <p class="text-sm text-slate-400 mt-2 flex-1">
+                  Circuito de aventura ao ar livre com trilhas, obstáculos e tirolesa em meio aos dinossauros em tamanho real para toda a família.
+                </p>
+                <p class="text-xs text-emerald-300/90 mt-3 font-medium">
+                  Horário: 10h às 18h • Tirolesa exige ingresso do Vale dos Dinossauros
+                </p>
+
+                <div class="mt-5 pt-4 border-t border-slate-700/70 flex items-end justify-between">
+                  <div>
+                    <p class="text-xs text-slate-400 uppercase font-medium">Tarifa Única NET</p>
+                    <p class="text-3xl font-extrabold text-emerald-400">R$ 40,00</p>
+                  </div>
+                  <button onclick="addToCart('Dino Adventure', 40, 'DINO')" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+                    + Adicionar
+                  </button>
+                </div>
+              </div>
+            </div>
+
           </div>
 
-          <!-- Card 2: Dino Adventure -->
-          <div class="bg-cardBg border border-slate-700/80 rounded-2xl overflow-hidden flex flex-col shadow-lg">
-            <div class="h-2 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
-            <div class="p-6 flex-1 flex flex-col">
-              <div class="flex items-start justify-between gap-2 mb-3">
-                <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  Aventura &amp; Arvorismo
-                </span>
-                <span class="text-xs text-emerald-400 font-semibold">● Em Operação</span>
-              </div>
-              
-              <h3 class="text-xl font-bold text-white">Dino Adventure</h3>
-              <p class="text-sm text-slate-400 mt-2 flex-1">
-                Circuito de aventura ao ar livre com trilhas, obstáculos e tirolesa em meio aos dinossauros em tamanho real para toda a família.
-              </p>
-              <p class="text-xs text-emerald-300/90 mt-3 font-medium">
-                Horário: 10h às 18h • Requer ingresso do Vale dos Dinossauros
-              </p>
+          <!-- Coluna do Carrinho (1/3) -->
+          <aside class="bg-cardBg border border-slate-700/80 rounded-2xl p-6 shadow-lg sticky top-24">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-white">Resumo do Pedido</h3>
+              <span id="cart-count" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-semibold">0 itens</span>
+            </div>
 
-              <div class="mt-5 pt-4 border-t border-slate-700/70 flex items-end justify-between">
-                <div>
-                  <p class="text-xs text-slate-400 uppercase font-medium">Tarifa Única NET</p>
-                  <p class="text-3xl font-extrabold text-emerald-400">R$ 40,00</p>
-                </div>
-                <button onclick="addToCart('Dino Adventure', 40, 'DINO')" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer">
-                  + Adicionar
+            <div id="cart-items" class="space-y-3 text-sm text-slate-400 min-h-[90px]">
+              <p class="text-center py-6 border border-dashed border-slate-700 rounded-xl">
+                Nenhum ingresso adicionado ainda.
+              </p>
+            </div>
+
+            <div class="mt-4">
+              <label for="client-name" class="block text-xs text-slate-400 mb-1">Nome do Visitante / Agência (opcional)</label>
+              <input id="client-name" type="text" placeholder="Ex.: João Silva / Agência X" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-slate-700 flex items-center justify-between">
+              <span class="text-slate-300 font-medium">Total NET</span>
+              <span id="cart-total" class="text-2xl font-extrabold text-white">R$ 0,00</span>
+            </div>
+
+            <div class="mt-4 p-3 rounded-xl bg-slate-900/80 border border-slate-700/70 text-xs text-slate-300">
+              <p class="font-semibold text-amber-400 mb-1">Chave PIX (CNPJ):</p>
+              <div class="flex items-center justify-between gap-2">
+                <code class="text-slate-100 select-all">34981025000135</code>
+                <button onclick="copyPix()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+                  Copiar
                 </button>
               </div>
             </div>
+
+            <button onclick="finalizeOrderAndGenerateVouchers()" class="mt-4 w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition cursor-pointer">
+              Gerar QR Codes e Finalizar Pedido
+            </button>
+          </aside>
+
+        </div>
+      </div>
+
+      <!-- SEÇÃO: Vouchers / QR Codes Gerados -->
+      <section id="vouchers-section" class="hidden bg-cardBg border border-emerald-500/40 rounded-2xl p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6 no-print">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              Pedido Emitido
+            </span>
+            <h3 class="text-2xl font-bold text-white mt-2">Vouchers Individuais com QR Code Único</h3>
+            <p class="text-sm text-slate-400">Cada ingresso abaixo possui um código exclusivo para validação na entrada.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-sm font-medium cursor-pointer">
+              Imprimir / Salvar PDF
+            </button>
+            <button onclick="sendOrderWhatsApp()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer">
+              Enviar no WhatsApp
+            </button>
+            <button onclick="newOrder()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold cursor-pointer">
+              + Novo Pedido
+            </button>
+          </div>
+        </div>
+
+        <div id="vouchers-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </section>
+
+      <!-- ABA: Avisos Importantes abaixo do Tarifário -->
+      <section id="avisos-section" class="mt-10 bg-cardBg border border-slate-700/80 rounded-2xl p-6 shadow-lg">
+        <div class="flex items-center gap-2 mb-5">
+          <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">!</span>
+          <div>
+            <h3 class="text-xl font-bold text-white">Avisos Importantes e Como Funciona Cada Atração</h3>
+            <p class="text-xs text-slate-400">Leia e repasse ao visitante antes de concluir a emissão do ingresso.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          
+          <!-- Aviso Iguassu Balloon Tour -->
+          <div class="bg-slate-900/70 border border-amber-500/30 rounded-xl p-5">
+            <h4 class="text-base font-bold text-amber-400 mb-2">Iguassu Balloon Tour (Tarifa Única R$ 25,00)</h4>
+            <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
+              <li><strong>Horário de funcionamento:</strong> Das 10h às 18h.</li>
+              <li><strong>Capacidade:</strong> O balão comporta até <strong>5 pessoas no cesto por vez</strong>.</li>
+              <li><strong>Como funciona:</strong> Experiência imersiva de aproximadamente 10 minutos em um cesto de balão real com óculos de realidade virtual 6D.</li>
+              <li><strong>O que o visitante vê:</strong> Sobrevoo virtual pelas Cataratas do Iguaçu, Usina de Itaipu, Marco das Três Fronteiras e pontes internacionais.</li>
+              <li><strong>Público:</strong> Indicado para famílias, crianças e adultos que desejam uma experiência segura, sem sair do chão e sem depender do clima.</li>
+            </ul>
+          </div>
+
+          <!-- Aviso Dino Adventure -->
+          <div class="bg-slate-900/70 border border-emerald-500/30 rounded-xl p-5">
+            <h4 class="text-base font-bold text-emerald-400 mb-2">Dino Adventure (Tarifa Única R$ 40,00)</h4>
+            <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
+              <li><strong>Horário de funcionamento:</strong> Das 10h às 18h.</li>
+              <li class="text-amber-200"><strong>Lembrete obrigatório:</strong> Para fazer a tirolesa, o visitante <strong>precisa ter também o ingresso do Vale dos Dinossauros</strong>.</li>
+              <li><strong>Como funciona:</strong> Circuito de arvorismo, trilhas e tirolesa em meio à floresta com réplicas de dinossauros em tamanho real.</li>
+              <li><strong>Equipamentos e segurança:</strong> Todos os equipamentos de segurança obrigatórios são fornecidos no local junto com orientação da equipe.</li>
+              <li><strong>Recomendação:</strong> Orientar o visitante a utilizar calçado fechado (tênis) e roupas confortáveis para realizar o percurso.</li>
+            </ul>
           </div>
 
         </div>
 
-        <!-- Coluna do Carrinho (1/3) -->
-        <aside class="bg-cardBg border border-slate-700/80 rounded-2xl p-6 shadow-lg sticky top-24">
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-bold text-white">Resumo do Pedido</h3>
-            <span id="cart-count" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 font-semibold">0 itens</span>
-          </div>
-
-          <div id="cart-items" class="space-y-3 text-sm text-slate-400 min-h-[90px]">
-            <p class="text-center py-6 border border-dashed border-slate-700 rounded-xl">
-              Nenhum ingresso adicionado ainda.
-            </p>
-          </div>
-
-          <div class="mt-4">
-            <label for="client-name" class="block text-xs text-slate-400 mb-1">Nome do Visitante / Agência (opcional)</label>
-            <input id="client-name" type="text" placeholder="Ex.: João Silva / Agência X" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
-          </div>
-
-          <div class="mt-5 pt-4 border-t border-slate-700 flex items-center justify-between">
-            <span class="text-slate-300 font-medium">Total NET</span>
-            <span id="cart-total" class="text-2xl font-extrabold text-white">R$ 0,00</span>
-          </div>
-
-          <div class="mt-4 p-3 rounded-xl bg-slate-900/80 border border-slate-700/70 text-xs text-slate-300">
-            <p class="font-semibold text-amber-400 mb-1">Chave PIX (CNPJ):</p>
-            <div class="flex items-center justify-between gap-2">
-              <code class="text-slate-100 select-all">34981025000135</code>
-              <button onclick="copyPix()" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
-                Copiar
-              </button>
-            </div>
-          </div>
-
-          <button onclick="finalizeOrderAndGenerateVouchers()" class="mt-4 w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition cursor-pointer">
-            Gerar QR Codes e Finalizar Pedido
-          </button>
-        </aside>
-
-      </div>
+        <div class="mt-5 p-4 rounded-xl bg-slate-800/70 border border-slate-700 text-sm text-slate-300">
+          <p>
+            <strong class="text-white">Atenção Parceiro:</strong> Os valores acima são <strong>tarifa única NET</strong> (sem variação de meia-entrada). O acesso é liberado mediante apresentação do ingresso/voucher com QR Code único após a confirmação do pagamento via PIX.
+          </p>
+        </div>
+      </section>
     </div>
 
-    <!-- SEÇÃO: Vouchers / QR Codes Gerados (oculta até finalizar o pedido) -->
-    <section id="vouchers-section" class="hidden bg-cardBg border border-emerald-500/40 rounded-2xl p-6 shadow-xl">
-      <div class="flex flex-wrap items-center justify-between gap-4 mb-6 no-print">
-        <div>
-          <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-            Pedido Gerado
-          </span>
-          <h3 class="text-2xl font-bold text-white mt-2">Vouchers Individuais com QR Code Único</h3>
-          <p class="text-sm text-slate-400">Cada ingresso abaixo possui um código exclusivo para validação na entrada.</p>
-        </div>
+    <!-- ABA 2: OPERADOR / ADMIN (Validação e Relatório) -->
+    <div id="tab-admin" class="hidden space-y-6">
+      <!-- Login Admin -->
+      <div id="admin-login-box" class="max-w-md mx-auto bg-cardBg border border-slate-700 rounded-2xl p-6 shadow-xl">
+        <h2 class="text-xl font-bold text-white mb-1">Acesso Operador / Admin</h2>
+        <p class="text-xs text-slate-400 mb-4">Entre com seu e-mail e senha cadastrados no Supabase.</p>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-sm font-medium cursor-pointer">
-            Imprimir / Salvar PDF
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">E-mail (Supabase)</label>
+            <input id="admin-email" type="email" placeholder="seu@email.com" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Senha</label>
+            <input id="admin-pass" type="password" placeholder="••••••" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <button onclick="loginAdmin()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer">
+            Entrar no Painel
           </button>
-          <button onclick="sendOrderWhatsApp()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer">
-            Enviar no WhatsApp
+          <p id="login-error" class="text-xs text-rose-400 hidden"></p>
+        </div>
+      </div>
+
+      <!-- Painel Autenticado -->
+      <div id="admin-dashboard" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Painel do Operador &amp; Administração</h2>
+            <p class="text-xs text-emerald-400" id="supabase-status">Conectado ao Supabase</p>
+          </div>
+          <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer">
+            Sair do Painel
           </button>
-          <button onclick="newOrder()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold cursor-pointer">
-            + Novo Pedido
-          </button>
-        </div>
-      </div>
-
-      <div id="vouchers-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        <!-- Os cards de voucher com QR Code serão injetados aqui pelo JS -->
-      </div>
-    </section>
-
-    <!-- ABA: Avisos Importantes abaixo do Tarifário -->
-    <section id="avisos-section" class="mt-10 bg-cardBg border border-slate-700/80 rounded-2xl p-6 shadow-lg">
-      <div class="flex items-center gap-2 mb-5">
-        <span class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold">!</span>
-        <div>
-          <h3 class="text-xl font-bold text-white">Avisos Importantes e Como Funciona Cada Atração</h3>
-          <p class="text-xs text-slate-400">Leia e repasse ao visitante antes de concluir a emissão do ingresso.</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        
-        <!-- Aviso Iguassu Balloon Tour -->
-        <div class="bg-slate-900/70 border border-amber-500/30 rounded-xl p-5">
-          <h4 class="text-base font-bold text-amber-400 mb-2">Iguassu Balloon Tour (Tarifa Única R$ 25,00)</h4>
-          <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
-            <li><strong>Horário de funcionamento:</strong> Das 10h às 18h.</li>
-            <li><strong>Capacidade:</strong> O balão comporta até <strong>5 pessoas no cesto por vez</strong>.</li>
-            <li><strong>Como funciona:</strong> Experiência imersiva de aproximadamente 10 minutos em um cesto de balão real com óculos de realidade virtual 6D.</li>
-            <li><strong>O que o visitante vê:</strong> Sobrevoo virtual pelas Cataratas do Iguaçu, Usina de Itaipu, Marco das Três Fronteiras e pontes internacionais.</li>
-            <li><strong>Público:</strong> Indicado para famílias, crianças e adultos que desejam uma experiência segura, sem sair do chão e sem depender do clima.</li>
-          </ul>
         </div>
 
-        <!-- Aviso Dino Adventure -->
-        <div class="bg-slate-900/70 border border-emerald-500/30 rounded-xl p-5">
-          <h4 class="text-base font-bold text-emerald-400 mb-2">Dino Adventure (Tarifa Única R$ 40,00)</h4>
-          <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
-            <li><strong>Horário de funcionamento:</strong> Das 10h às 18h.</li>
-            <li class="text-amber-200"><strong>Lembrete obrigatório:</strong> Para fazer a tirolesa, o visitante <strong>precisa ter também o ingresso do Vale dos Dinossauros</strong>.</li>
-            <li><strong>Como funciona:</strong> Circuito de arvorismo, trilhas e tirolesa em meio à floresta com réplicas de dinossauros em tamanho real.</li>
-            <li><strong>Equipamentos e segurança:</strong> Todos os equipamentos de segurança obrigatórios são fornecidos no local junto com orientação da equipe.</li>
-            <li><strong>Recomendação:</strong> Orientar o visitante a utilizar calçado fechado (tênis) e roupas confortáveis para realizar o percurso.</li>
-          </ul>
+        <!-- Resumo de Vendas -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
+            <p class="text-xs text-slate-400 uppercase font-medium">Total de Ingressos Emitidos</p>
+            <p id="stat-total-tickets" class="text-3xl font-extrabold text-white mt-1">0</p>
+          </div>
+          <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
+            <p class="text-xs text-slate-400 uppercase font-medium">Ingressos Validados</p>
+            <p id="stat-used-tickets" class="text-3xl font-extrabold text-emerald-400 mt-1">0</p>
+          </div>
+          <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
+            <p class="text-xs text-slate-400 uppercase font-medium">Faturamento Total NET</p>
+            <p id="stat-total-revenue" class="text-3xl font-extrabold text-amber-400 mt-1">R$ 0,00</p>
+          </div>
         </div>
 
-      </div>
+        <!-- Validador de Código / QR Code -->
+        <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-6">
+          <h3 class="text-lg font-bold text-white mb-2">Validar Ingresso (Check-in)</h3>
+          <p class="text-xs text-slate-400 mb-4">Digite ou leia com o leitor de QR Code o código único do visitante (ex.: <code>IBT-1234-AB</code>).</p>
+          <div class="flex flex-wrap gap-3">
+            <input id="validate-code-input" type="text" placeholder="IBT-0000-XX" class="flex-1 min-w-[220px] px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono uppercase focus:outline-none focus:border-emerald-500" />
+            <button onclick="validateTicketCode()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm cursor-pointer">
+              Validar Entrada
+            </button>
+          </div>
+          <div id="validate-result" class="mt-4 hidden p-3 rounded-xl text-sm font-medium"></div>
+        </div>
 
-      <!-- Aviso Geral de Emissão -->
-      <div class="mt-5 p-4 rounded-xl bg-slate-800/70 border border-slate-700 text-sm text-slate-300 flex flex-col md:flex-row md:items-center justify-between gap-2">
-        <p>
-          <strong class="text-white">Atenção Parceiro:</strong> Os valores acima são <strong>tarifa única NET</strong> (sem variação de meia-entrada). O acesso é liberado mediante apresentação do ingresso/voucher com QR Code único após a confirmação do pagamento via PIX.
-        </p>
+        <!-- Lista de Ingressos Emitidos -->
+        <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-6 overflow-x-auto">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold text-white">Histórico de Ingressos Emitidos</h3>
+            <button onclick="renderAdminDashboard()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+              Atualizar
+            </button>
+          </div>
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-700 text-slate-400 text-xs uppercase">
+                <th class="py-2 pr-4">Código</th>
+                <th class="py-2 pr-4">Atração</th>
+                <th class="py-2 pr-4">Visitante / Agência</th>
+                <th class="py-2 pr-4">Valor</th>
+                <th class="py-2 pr-4">Emissão</th>
+                <th class="py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody id="admin-tickets-table" class="divide-y divide-slate-800 text-slate-200"></tbody>
+          </table>
+        </div>
       </div>
-    </section>
+    </div>
 
   </main>
 
@@ -258,15 +363,59 @@
     Portal de Parceiros — Iguassu Balloon Tour &amp; Dino Adventure • Foz do Iguaçu - PR
   </footer>
 
-  <!-- Lógica do Carrinho e Geração de QR Codes Únicos -->
+  <!-- Scripts -->
   <script>
+    // ========================================================
+    // SUPABASE JÁ CONFIGURADO COM AS SUAS CHAVES E TABELA
+    // ========================================================
+    const SUPABASE_URL = 'https://dsmrlcmhjlqyllsevimj.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_CkokfX-NWJx0HdJfMworvg_rVZATKcL';
+    const SUPABASE_TABLE = 'tickets';
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const STORAGE_KEY = 'iguassu_portal_tickets_v1';
     const cart = {};
     let lastGeneratedTickets = [];
 
-    function addToCart(name, price, prefix) {
-      if (!cart[name]) {
-        cart[name] = { qty: 0, price, prefix };
+    function getLocalTickets() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      } catch {
+        return [];
       }
+    }
+
+    function saveLocalTickets(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    // Troca de Abas
+    function switchTab(tab) {
+      const loja = document.getElementById('tab-loja');
+      const admin = document.getElementById('tab-admin');
+      const btnLoja = document.getElementById('btn-tab-loja');
+      const btnAdmin = document.getElementById('btn-tab-admin');
+
+      if (tab === 'loja') {
+        loja.classList.remove('hidden');
+        admin.classList.add('hidden');
+        btnLoja.className = 'px-3.5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold transition cursor-pointer';
+        btnAdmin.className = 'px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition cursor-pointer';
+      } else {
+        loja.classList.add('hidden');
+        admin.classList.remove('hidden');
+        btnAdmin.className = 'px-3.5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold transition cursor-pointer';
+        btnLoja.className = 'px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition cursor-pointer';
+        if (sessionStorage.getItem('admin_logged') === '1') {
+          showAdminDashboard();
+        }
+      }
+    }
+
+    // Carrinho
+    function addToCart(name, price, prefix) {
+      if (!cart[name]) cart[name] = { qty: 0, price, prefix };
       cart[name].qty += 1;
       renderCart();
     }
@@ -274,9 +423,7 @@
     function updateQty(name, delta) {
       if (!cart[name]) return;
       cart[name].qty += delta;
-      if (cart[name].qty <= 0) {
-        delete cart[name];
-      }
+      if (cart[name].qty <= 0) delete cart[name];
       renderCart();
     }
 
@@ -337,7 +484,7 @@
       alert('Chave PIX copiada: 34981025000135');
     }
 
-    function finalizeOrderAndGenerateVouchers() {
+    async function finalizeOrderAndGenerateVouchers() {
       const entries = Object.entries(cart);
       if (entries.length === 0) {
         alert('Adicione pelo menos um ingresso antes de finalizar.');
@@ -350,6 +497,7 @@
       grid.innerHTML = '';
       lastGeneratedTickets = [];
 
+      const existingLocal = getLocalTickets();
       let ticketIndex = 0;
 
       entries.forEach(([name, item]) => {
@@ -357,16 +505,18 @@
           ticketIndex += 1;
           const code = generateUniqueCode(item.prefix);
           const ticket = {
-            index: ticketIndex,
+            code,
             name,
             price: item.price,
-            code,
             clientName,
-            issuedAt: now
+            issuedAt: now,
+            status: 'ativo'
           };
           lastGeneratedTickets.push(ticket);
+          existingLocal.unshift(ticket);
 
           const isBalloon = item.prefix === 'IBT';
+          const logoFile = isBalloon ? 'iguassu-balloon.jpg' : 'dino-adventure.jpg';
           const accentText = isBalloon ? 'text-amber-400' : 'text-emerald-400';
           const accentBorder = isBalloon ? 'border-amber-500/40' : 'border-emerald-500/40';
           const extraNote = isBalloon
@@ -376,17 +526,15 @@
           const card = document.createElement('div');
           card.className = `voucher-card bg-slate-900 border ${accentBorder} rounded-2xl p-5 flex flex-col items-center text-center shadow-md`;
           card.innerHTML = `
+            <img src="${logoFile}" alt="${name}" class="h-12 w-12 rounded-xl object-cover border border-slate-700 mb-2" />
             <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ingresso #${ticketIndex}</span>
             <h4 class="text-lg font-bold ${accentText} mt-1">${name}</h4>
             <p class="text-xs text-slate-400 mt-0.5">Visitante/Agência: ${clientName}</p>
-            
             <div id="qr-${code}" class="bg-white p-3 rounded-xl my-4"></div>
-            
             <div class="w-full bg-slate-800/80 border border-slate-700 rounded-lg py-2 px-3">
               <p class="text-[11px] uppercase text-slate-400">Código Único</p>
               <p class="font-mono text-base font-bold text-white tracking-wider">${code}</p>
             </div>
-
             <div class="w-full mt-3 pt-3 border-t border-slate-700/70 text-[11px] text-slate-400 space-y-1">
               <p>Valor NET: <strong class="text-white">${formatBRL(item.price)}</strong> • Emissão: ${now}</p>
               <p>${extraNote}</p>
@@ -394,7 +542,6 @@
           `;
           grid.appendChild(card);
 
-          // Gera o QR Code individual com o código único
           new QRCode(document.getElementById(`qr-${code}`), {
             text: code,
             width: 148,
@@ -405,6 +552,14 @@
           });
         }
       });
+
+      saveLocalTickets(existingLocal);
+
+      try {
+        await supabaseClient.from(SUPABASE_TABLE).insert(lastGeneratedTickets);
+      } catch (err) {
+        console.warn('Aviso ao salvar no Supabase (mantido localmente):', err);
+      }
 
       document.getElementById('main-shop').classList.add('hidden');
       document.getElementById('vouchers-section').classList.remove('hidden');
@@ -436,6 +591,120 @@
       document.getElementById('vouchers-section').classList.add('hidden');
       document.getElementById('main-shop').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Login / Admin / Validador
+    async function loginAdmin() {
+      const email = document.getElementById('admin-email').value.trim();
+      const pass = document.getElementById('admin-pass').value;
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+      if (error) {
+        errEl.textContent = 'Erro no login: ' + error.message;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      sessionStorage.setItem('admin_logged', '1');
+      showAdminDashboard();
+    }
+
+    function logoutAdmin() {
+      sessionStorage.removeItem('admin_logged');
+      supabaseClient.auth.signOut();
+      document.getElementById('admin-dashboard').classList.add('hidden');
+      document.getElementById('admin-login-box').classList.remove('hidden');
+    }
+
+    function showAdminDashboard() {
+      document.getElementById('admin-login-box').classList.add('hidden');
+      document.getElementById('admin-dashboard').classList.remove('hidden');
+      renderAdminDashboard();
+    }
+
+    async function renderAdminDashboard() {
+      let tickets = getLocalTickets();
+
+      try {
+        const { data } = await supabaseClient.from(SUPABASE_TABLE).select('*').order('issuedAt', { ascending: false });
+        if (data && data.length > 0) tickets = data;
+      } catch (err) {
+        console.warn('Erro ao buscar no Supabase:', err);
+      }
+
+      const total = tickets.length;
+      const used = tickets.filter((t) => t.status === 'utilizado').length;
+      const revenue = tickets.reduce((acc, t) => acc + Number(t.price || 0), 0);
+
+      document.getElementById('stat-total-tickets').textContent = total;
+      document.getElementById('stat-used-tickets').textContent = used;
+      document.getElementById('stat-total-revenue').textContent = formatBRL(revenue);
+
+      const tbody = document.getElementById('admin-tickets-table');
+      if (tickets.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">Nenhum ingresso emitido ainda.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = tickets.map((t) => {
+        const isUsed = t.status === 'utilizado';
+        const badge = isUsed
+          ? `<span class="px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 text-xs">Utilizado</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold">Ativo</span>`;
+        return `
+          <tr>
+            <td class="py-2.5 pr-4 font-mono font-bold text-white">${t.code}</td>
+            <td class="py-2.5 pr-4">${t.name}</td>
+            <td class="py-2.5 pr-4 text-slate-400">${t.clientName || '-'}</td>
+            <td class="py-2.5 pr-4">${formatBRL(Number(t.price || 0))}</td>
+            <td class="py-2.5 pr-4 text-xs text-slate-400">${t.issuedAt || '-'}</td>
+            <td class="py-2.5">${badge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function validateTicketCode() {
+      const code = document.getElementById('validate-code-input').value.trim().toUpperCase();
+      const resEl = document.getElementById('validate-result');
+      resEl.classList.remove('hidden', 'bg-emerald-500/20', 'text-emerald-300', 'bg-rose-500/20', 'text-rose-300', 'bg-amber-500/20', 'text-amber-300');
+
+      if (!code) {
+        resEl.textContent = 'Digite um código válido.';
+        resEl.classList.add('bg-amber-500/20', 'text-amber-300');
+        return;
+      }
+
+      const tickets = getLocalTickets();
+      const found = tickets.find((t) => t.code === code);
+
+      if (!found) {
+        resEl.textContent = `Código ${code} não encontrado.`;
+        resEl.classList.add('bg-rose-500/20', 'text-rose-300');
+        return;
+      }
+
+      if (found.status === 'utilizado') {
+        resEl.textContent = `Atenção: O ingresso ${code} (${found.name}) JÁ FOI UTILIZADO.`;
+        resEl.classList.add('bg-amber-500/20', 'text-amber-300');
+        return;
+      }
+
+      found.status = 'utilizado';
+      saveLocalTickets(tickets);
+
+      try {
+        await supabaseClient.from(SUPABASE_TABLE).update({ status: 'utilizado' }).eq('code', code);
+      } catch (err) {
+        console.warn('Erro ao atualizar no Supabase:', err);
+      }
+
+      resEl.textContent = `✓ Entrada LIBERADA: ${found.name} — Código ${code} (${found.clientName}).`;
+      resEl.classList.add('bg-emerald-500/20', 'text-emerald-300');
+      document.getElementById('validate-code-input').value = '';
+      renderAdminDashboard();
     }
   </script>
 </body>
