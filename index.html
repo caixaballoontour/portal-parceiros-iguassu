@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal de Parceiros — Iguassu Balloon Tour &amp; Dino Adventure</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -19,17 +20,21 @@
   <div id="root"></div>
 
   <script type="text/babel">
-    const { useState, useMemo } = React;
+    const { useState, useEffect, useMemo } = React;
+
+    const SUPABASE_URL = "https://dsmrlcmhjlqyllsevimj.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_CkokfX-NWJx0HdJfMworvg_rVZATKcL";
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const PIX_KEY = "34981025000135";
     const WHATSAPP_NUMBER = "5545998588584";
     const WHATSAPP_DISPLAY = "(45) 99858-8584";
 
     const fmtBRL = (v) =>
-      new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
+      new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(v || 0));
 
-    const fmtDate = (d = new Date()) =>
-      new Intl.DateTimeFormat("pt-BR").format(d);
+    const fmtDate = (d) =>
+      new Intl.DateTimeFormat("pt-BR").format(d ? new Date(d) : new Date());
 
     function QRCodeSVG({ value, size = 128 }) {
       const cells = 11;
@@ -75,93 +80,144 @@
       );
     }
 
-    const INITIAL_PRODUCTS = [
-      { id: "p1", attractionId: "iguassu", name: "Inteira", price: 40 },
-      { id: "p2", attractionId: "iguassu", name: "Meia-entrada", price: 20 },
-      { id: "p3", attractionId: "iguassu", name: "Casal", price: 70 },
-      { id: "p4", attractionId: "iguassu", name: "Família 3 pessoas", price: 90 },
-      { id: "p5", attractionId: "iguassu", name: "Família 4 pessoas", price: 110 },
-      { id: "p6", attractionId: "iguassu", name: "Família 5 pessoas", price: 125 },
-    ];
-
-    const INITIAL_PARTNERS = [
-      {
-        id: "par1",
-        name: "Marcos Oliveira",
-        company: "Cataratas Tur Agência",
-        doc: "12.345.678/0001-90",
-        email: "contato@cataratastur.com.br",
-        phone: "(45) 99911-2233",
-        type: "Agência",
-        status: "Aprovado",
-      },
-      {
-        id: "par2",
-        name: "Juliana Mendes",
-        company: "Hotel Verde Foz",
-        doc: "98.765.432/0001-10",
-        email: "reservas@hotelverdefoz.com.br",
-        phone: "(45) 98844-5566",
-        type: "Hotel",
-        status: "Pendente",
-      },
-    ];
-
-    const INITIAL_TICKETS = [
-      {
-        code: "IBT-2026-0001",
-        orderId: "PED-1001",
-        attraction: "Iguassu Balloon Tour",
-        product: "Casal",
-        price: 70,
-        status: "VÁLIDO",
-        issuedAt: "28/12/2026",
-        partner: "Cataratas Tur Agência",
-      },
-    ];
-
     function App() {
-      const [role, setRole] = useState("login"); // login | partner | admin | operator
+      const [loading, setLoading] = useState(true);
+      const [session, setSession] = useState(null);
+      const [profile, setProfile] = useState(null);
+      const [authError, setAuthError] = useState("");
+      const [authMode, setAuthMode] = useState("login"); // login | register | registered
+
+      const [email, setEmail] = useState("");
+      const [password, setPassword] = useState("");
+      const [regForm, setRegForm] = useState({
+        full_name: "",
+        company_name: "",
+        document: "",
+        phone: "",
+        partner_type: "Agência",
+        email: "",
+        password: "",
+      });
+
       const [partnerTab, setPartnerTab] = useState("dashboard");
       const [adminTab, setAdminTab] = useState("dashboard");
 
-      const [products, setProducts] = useState(INITIAL_PRODUCTS);
-      const [partners, setPartners] = useState(INITIAL_PARTNERS);
-      const [orders, setOrders] = useState([
-        {
-          id: "PED-1001",
-          partner: "Cataratas Tur Agência",
-          date: "28/12/2026",
-          total: 70,
-          status: "Pago",
-          items: [{ name: "Casal", qty: 1, price: 70 }],
-        },
-      ]);
-      const [tickets, setTickets] = useState(INITIAL_TICKETS);
+      const [products, setProducts] = useState([]);
+      const [partners, setPartners] = useState([]);
+      const [orders, setOrders] = useState([]);
+      const [tickets, setTickets] = useState([]);
       const [cart, setCart] = useState([]);
       const [lastOrder, setLastOrder] = useState(null);
       const [copiedPix, setCopiedPix] = useState(false);
 
-      // Auth & Register
-      const [authMode, setAuthMode] = useState("login"); // login | register | pending
-      const [regForm, setRegForm] = useState({
-        name: "",
-        company: "",
-        doc: "",
-        email: "",
-        phone: "",
-        type: "Agência",
-      });
-
-      // Operator QR
       const [scanInput, setScanInput] = useState("");
       const [scanResult, setScanResult] = useState(null);
-
-      // Print Modal
       const [printTicket, setPrintTicket] = useState(null);
 
+      useEffect(() => {
+        supabase.auth.getSession().then(({ data: { session } }) => {
+          setSession(session);
+          if (session) loadUserData(session.user.id);
+          else setLoading(false);
+        });
+        const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+          setSession(session);
+          if (session) loadUserData(session.user.id);
+          else {
+            setProfile(null);
+            setLoading(false);
+          }
+        });
+        return () => listener.subscription.unsubscribe();
+      }, []);
+
+      const loadUserData = async (userId) => {
+        setLoading(true);
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", userId)
+          .single();
+
+        setProfile(prof || null);
+
+        const { data: prods } = await supabase
+          .from("products")
+          .select("*")
+          .order("price", { ascending: true });
+        if (prods) setProducts(prods);
+
+        if (prof) {
+          const { data: ords } = await supabase
+            .from("orders")
+            .select("*")
+            .order("created_at", { ascending: false });
+          if (ords) setOrders(ords);
+
+          const { data: tks } = await supabase
+            .from("tickets")
+            .select("*")
+            .order("created_at", { ascending: false });
+          if (tks) setTickets(tks);
+
+          if (prof.role === "admin") {
+            const { data: pars } = await supabase
+              .from("profiles")
+              .select("*")
+              .order("created_at", { ascending: false });
+            if (pars) setPartners(pars);
+          }
+        }
+        setLoading(false);
+      };
+
+      const handleLogin = async (e) => {
+        e.preventDefault();
+        setAuthError("");
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+        if (error) setAuthError("E-mail ou senha inválidos.");
+      };
+
+      const handleRegister = async (e) => {
+        e.preventDefault();
+        setAuthError("");
+        const { data, error } = await supabase.auth.signUp({
+          email: regForm.email.trim(),
+          password: regForm.password,
+        });
+        if (error) {
+          setAuthError(error.message);
+          return;
+        }
+        if (data.user) {
+          await supabase.from("profiles").insert([
+            {
+              id: data.user.id,
+              email: regForm.email.trim(),
+              full_name: regForm.full_name,
+              company_name: regForm.company_name,
+              document: regForm.document,
+              phone: regForm.phone,
+              partner_type: regForm.partner_type,
+              role: "partner",
+              status: "Pendente",
+            },
+          ]);
+          setAuthMode("registered");
+        }
+      };
+
+      const handleLogout = async () => {
+        await supabase.auth.signOut();
+        setCart([]);
+        setLastOrder(null);
+      };
+
       const cartTotal = useMemo(
-        () => cart.reduce((acc, i) => acc + i.price * i.qty, 0),
+        () => cart.reduce((acc, i) => acc + Number(i.price) * i.qty, 0),
         [cart]
       );
 
@@ -185,38 +241,45 @@
         );
       };
 
-      const handleCheckout = () => {
-        if (cart.length === 0) return;
-        const orderId = "PED-" + Math.floor(1002 + Math.random() * 8999);
-        const dateStr = fmtDate();
+      const handleCheckout = async () => {
+        if (cart.length === 0 || !session || !profile) return;
+        const orderId = "PED-" + Math.floor(10000 + Math.random() * 89999);
+        const items = cart.map((i) => ({ name: i.name, qty: i.qty, price: Number(i.price) }));
         const newOrder = {
           id: orderId,
-          partner: "Cataratas Tur Agência",
-          date: dateStr,
+          user_id: session.user.id,
+          partner_name: profile.company_name || profile.full_name,
           total: cartTotal,
           status: "Aguardando PIX",
-          items: cart.map((i) => ({ name: i.name, qty: i.qty, price: i.price })),
+          items,
         };
-        setOrders((prev) => [newOrder, ...prev]);
 
-        const createdTickets = [];
+        const { error: oErr } = await supabase.from("orders").insert([newOrder]);
+        if (oErr) {
+          alert("Erro ao criar pedido: " + oErr.message);
+          return;
+        }
+
+        const newTickets = [];
         cart.forEach((item) => {
           for (let q = 0; q < item.qty; q++) {
-            createdTickets.push({
-              code: `IBT-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-              orderId,
-              attraction: "Iguassu Balloon Tour",
-              product: item.name,
-              price: item.price,
+            newTickets.push({
+              code: `IBT-2026-${Math.floor(10000 + Math.random() * 89999)}`,
+              order_id: orderId,
+              user_id: session.user.id,
+              partner_name: profile.company_name || profile.full_name,
+              attraction: item.attraction,
+              product_name: item.name,
+              price: Number(item.price),
               status: "VÁLIDO",
-              issuedAt: dateStr,
-              partner: "Cataratas Tur Agência",
             });
           }
         });
-        setTickets((prev) => [...createdTickets, ...prev]);
+        await supabase.from("tickets").insert(newTickets);
+
         setLastOrder(newOrder);
         setCart([]);
+        await loadUserData(session.user.id);
         setPartnerTab("pix");
       };
 
@@ -227,7 +290,7 @@
       };
 
       const openWhatsAppProof = (order) => {
-        const itemsText = order.items
+        const itemsText = (order.items || [])
           .map((i) => `- ${i.qty}x ${i.name} (${fmtBRL(i.price * i.qty)})`)
           .join("\n");
         const msg = `Olá! Acabei de realizar o pagamento via PIX do pedido *${order.id}* no Portal de Parceiros:\n\n${itemsText}\n\n*Total: ${fmtBRL(order.total)}*\nSegue o comprovante em anexo para liberação.`;
@@ -237,634 +300,279 @@
         );
       };
 
-      const validateTicket = (codeToCheck) => {
-        const code = (codeToCheck || scanInput).trim().toUpperCase();
-        const found = tickets.find((t) => t.code === code);
-        if (!found) {
-          setScanResult({ status: "INVÁLIDO", code });
-          return;
-        }
-        setScanResult({ ...found });
+      const validateTicket = async () => {
+        const code = scanInput.trim().toUpperCase();
+        if (!code) return;
+        const { data } = await supabase
+          .from("tickets")
+          .select("*")
+          .eq("code", code)
+          .single();
+        if (!data) setScanResult({ status: "INVÁLIDO", code });
+        else setScanResult(data);
       };
 
-      const redeemTicket = (code) => {
-        setTickets((prev) =>
-          prev.map((t) =>
-            t.code === code ? { ...t, status: "JÁ UTILIZADO" } : t
-          )
-        );
+      const redeemTicket = async (code) => {
+        await supabase
+          .from("tickets")
+          .update({ status: "JÁ UTILIZADO" })
+          .eq("code", code);
         setScanResult((prev) =>
           prev && prev.code === code ? { ...prev, status: "JÁ UTILIZADO" } : prev
         );
       };
 
-      return (
-        <div className="min-h-screen flex flex-col">
-          {/* Topbar Switcher */}
-          <div className="no-print bg-[#14281d] text-white px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs border-b border-emerald-900">
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
-              <span className="font-semibold tracking-wide">
-                PORTAL DE PARCEIROS • FOZ DO IGUAÇU
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {[
-                { id: "login", label: "Login / Cadastro" },
-                { id: "partner", label: "Área do Parceiro" },
-                { id: "admin", label: "Administrador" },
-                { id: "operator", label: "Operador QR" },
-              ].map((btn) => (
-                <button
-                  key={btn.id}
-                  onClick={() => setRole(btn.id)}
-                  className={`px-3 py-1 rounded-md font-medium transition ${
-                    role === btn.id
-                      ? "bg-amber-500 text-[#14281d]"
-                      : "bg-white/10 hover:bg-white/20 text-white"
-                  }`}
-                >
-                  {btn.label}
-                </button>
-              ))}
+      if (loading) {
+        return (
+          <div className="min-h-screen flex items-center justify-center bg-[#14281d] text-white font-bold">
+            Carregando Portal...
+          </div>
+        );
+      }
+
+      // NÃO LOGADO -> APENAS LOGIN / CADASTRO
+      if (!session || !profile) {
+        return (
+          <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#14281d] via-[#1c3828] to-stone-900">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 sm:p-8">
+              <div className="flex items-center justify-center gap-4 mb-5">
+                <img
+                  src="./iguassu-balloon.jpg"
+                  alt="Iguassu Balloon Tour"
+                  className="h-14 w-14 rounded-full object-cover border-2 border-amber-500 shadow"
+                  onError={(e) => (e.currentTarget.style.display = "none")}
+                />
+                <img
+                  src="./dino-adventure.jpeg"
+                  alt="Dino Adventure"
+                  className="h-14 w-14 rounded-full object-cover border-2 border-red-600 shadow"
+                  onError={(e) => (e.currentTarget.style.display = "none")}
+                />
+              </div>
+              <h1 className="text-xl font-bold text-center text-[#14281d]">
+                Portal de Parceiros
+              </h1>
+              <p className="text-xs text-center text-stone-500 mb-6">
+                Iguassu Balloon Tour &amp; Dino Adventure • Tarifas NET B2B
+              </p>
+
+              {authError && (
+                <div className="mb-4 p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                  {authError}
+                </div>
+              )}
+
+              {authMode === "login" && (
+                <form onSubmit={handleLogin} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-600 mb-1">
+                      E-mail
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-600 mb-1">
+                      Senha
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-[#14281d] font-bold text-sm transition"
+                  >
+                    Entrar no Portal
+                  </button>
+                  <div className="text-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthError("");
+                        setAuthMode("register");
+                      }}
+                      className="text-xs text-emerald-800 font-semibold hover:underline"
+                    >
+                      Ainda não sou parceiro — Cadastrar minha agência/hotel
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {authMode === "register" && (
+                <form onSubmit={handleRegister} className="space-y-3">
+                  <input
+                    required
+                    placeholder="Nome completo"
+                    value={regForm.full_name}
+                    onChange={(e) => setRegForm({ ...regForm, full_name: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border text-sm"
+                  />
+                  <input
+                    required
+                    placeholder="Empresa / Agência / Hotel"
+                    value={regForm.company_name}
+                    onChange={(e) => setRegForm({ ...regForm, company_name: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border text-sm"
+                  />
+                  <input
+                    required
+                    placeholder="CPF ou CNPJ"
+                    value={regForm.document}
+                    onChange={(e) => setRegForm({ ...regForm, document: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border text-sm"
+                  />
+                  <input
+                    required
+                    placeholder="WhatsApp"
+                    value={regForm.phone}
+                    onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border text-sm"
+                  />
+                  <input
+                    required
+                    type="email"
+                    placeholder="E-mail"
+                    value={regForm.email}
+                    onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border text-sm"
+                  />
+                  <input
+                    required
+                    type="password"
+                    minLength={6}
+                    placeholder="Crie uma senha (mín. 6 caracteres)"
+                    value={regForm.password}
+                    onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg border text-sm"
+                  />
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 rounded-lg bg-[#14281d] hover:bg-emerald-900 text-white font-bold text-sm"
+                  >
+                    Enviar Cadastro para Aprovação
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAuthMode("login")}
+                    className="w-full text-xs text-stone-500 hover:underline"
+                  >
+                    Voltar ao login
+                  </button>
+                </form>
+              )}
+
+              {authMode === "registered" && (
+                <div className="text-center space-y-4 py-4">
+                  <h2 className="font-bold text-[#14281d]">Cadastro Recebido!</h2>
+                  <p className="text-xs text-stone-600">
+                    Seu acesso está em análise. Assim que o administrador aprovar, você poderá comprar ingressos com tarifa NET.
+                  </p>
+                  <button
+                    onClick={() => setAuthMode("login")}
+                    className="px-4 py-2 rounded-lg bg-amber-500 text-[#14281d] font-bold text-xs"
+                  >
+                    Ir para Login
+                  </button>
+                </div>
+              )}
             </div>
           </div>
+        );
+      }
 
-          {/* LOGIN / REGISTER */}
-          {role === "login" && (
-            <div className="flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-[#14281d] via-[#1c3828] to-stone-900">
-              <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 sm:p-8">
-                <div className="flex items-center justify-center gap-4 mb-5">
-                  <img
-                    src="./iguassu-balloon.jpg"
-                    alt="Iguassu Balloon Tour"
-                    className="h-14 w-14 rounded-full object-cover border-2 border-amber-500 shadow"
-                    onError={(e) => (e.currentTarget.style.display = "none")}
-                  />
-                  <img
-                    src="./dino-adventure.jpeg"
-                    alt="Dino Adventure"
-                    className="h-14 w-14 rounded-full object-cover border-2 border-red-600 shadow"
-                    onError={(e) => (e.currentTarget.style.display = "none")}
-                  />
+      // PARCEIRO PENDENTE OU BLOQUEADO
+      if (profile.role === "partner" && profile.status !== "Aprovado") {
+        return (
+          <div className="min-h-screen flex items-center justify-center p-4 bg-stone-100">
+            <div className="bg-white rounded-2xl shadow-lg p-8 max-w-md w-full text-center space-y-4">
+              <h1 className="text-xl font-bold text-[#14281d]">
+                Cadastro {profile.status}
+              </h1>
+              <p className="text-sm text-stone-600">
+                Olá, <strong>{profile.full_name}</strong>. Seu acesso ao Portal de Parceiros está atualmente com status <strong>{profile.status}</strong>.
+              </p>
+              <a
+                href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Olá! Fiz meu cadastro no Portal de Parceiros e gostaria de confirmar a aprovação.")}`}
+                target="_blank"
+                className="block w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm"
+              >
+                Falar no WhatsApp ({WHATSAPP_DISPLAY})
+              </a>
+              <button
+                onClick={handleLogout}
+                className="text-xs text-stone-500 hover:underline"
+              >
+                Sair da conta
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      // ÁREA DO ADMINISTRADOR (SOMENTE ROLE === 'admin')
+      if (profile.role === "admin") {
+        const totalRevenue = orders.reduce((acc, o) => acc + Number(o.total || 0), 0);
+        return (
+          <div className="min-h-screen bg-stone-50">
+            <header className="bg-[#14281d] text-white px-5 py-3 flex items-center justify-between">
+              <div className="font-bold text-sm">Painel Administrador • Portal Iguassu</div>
+              <button onClick={handleLogout} className="text-xs text-amber-400 font-bold hover:underline">
+                Sair ({profile.email})
+              </button>
+            </header>
+            <main className="p-5 sm:p-8 max-w-6xl mx-auto space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-sm">
+                  <div className="text-xs text-stone-500 font-semibold">Total Vendido</div>
+                  <div className="text-2xl font-bold text-emerald-700 mt-1">{fmtBRL(totalRevenue)}</div>
                 </div>
-                <h1 className="text-xl font-bold text-center text-[#14281d]">
-                  Portal de Parceiros
-                </h1>
-                <p className="text-xs text-center text-stone-500 mb-6">
-                  Iguassu Balloon Tour &amp; Dino Adventure • Tarifas NET B2B
-                </p>
-
-                {authMode === "login" && (
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-600 mb-1">
-                        E-mail
-                      </label>
-                      <input
-                        type="email"
-                        defaultValue="contato@cataratastur.com.br"
-                        className="w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-600 mb-1">
-                        Senha
-                      </label>
-                      <input
-                        type="password"
-                        defaultValue="••••••••"
-                        className="w-full px-3 py-2 rounded-lg border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500"
-                      />
-                    </div>
-                    <button
-                      onClick={() => setRole("partner")}
-                      className="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-[#14281d] font-bold text-sm transition"
-                    >
-                      Entrar no Portal
-                    </button>
-                    <div className="flex justify-between text-xs pt-2">
-                      <button
-                        onClick={() => setAuthMode("register")}
-                        className="text-emerald-800 font-semibold hover:underline"
-                      >
-                        Cadastrar minha agência/hotel
-                      </button>
-                      <button
-                        onClick={() => setRole("admin")}
-                        className="text-stone-500 hover:underline"
-                      >
-                        Sou Admin
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {authMode === "register" && (
-                  <div className="space-y-3">
-                    <input
-                      placeholder="Nome completo"
-                      value={regForm.name}
-                      onChange={(e) =>
-                        setRegForm({ ...regForm, name: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-lg border text-sm"
-                    />
-                    <input
-                      placeholder="Empresa / Agência / Hotel"
-                      value={regForm.company}
-                      onChange={(e) =>
-                        setRegForm({ ...regForm, company: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-lg border text-sm"
-                    />
-                    <input
-                      placeholder="CPF ou CNPJ"
-                      value={regForm.doc}
-                      onChange={(e) =>
-                        setRegForm({ ...regForm, doc: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-lg border text-sm"
-                    />
-                    <input
-                      placeholder="E-mail"
-                      value={regForm.email}
-                      onChange={(e) =>
-                        setRegForm({ ...regForm, email: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-lg border text-sm"
-                    />
-                    <input
-                      placeholder="Telefone / WhatsApp"
-                      value={regForm.phone}
-                      onChange={(e) =>
-                        setRegForm({ ...regForm, phone: e.target.value })
-                      }
-                      className="w-full px-3 py-2 rounded-lg border text-sm"
-                    />
-                    <button
-                      onClick={() => {
-                        setPartners((prev) => [
-                          {
-                            id: "par" + Date.now(),
-                            ...regForm,
-                            status: "Pendente",
-                          },
-                          ...prev,
-                        ]);
-                        setAuthMode("pending");
-                      }}
-                      className="w-full py-2.5 rounded-lg bg-[#14281d] hover:bg-emerald-900 text-white font-bold text-sm"
-                    >
-                      Enviar Cadastro para Aprovação
-                    </button>
-                    <button
-                      onClick={() => setAuthMode("login")}
-                      className="w-full text-xs text-stone-500 hover:underline"
-                    >
-                      Voltar ao login
-                    </button>
-                  </div>
-                )}
-
-                {authMode === "pending" && (
-                  <div className="text-center space-y-4 py-4">
-                    <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-amber-100 text-amber-700 font-bold text-xl">
-                      !
-                    </div>
-                    <h2 className="font-bold text-[#14281d]">
-                      Cadastro em Análise
-                    </h2>
-                    <p className="text-xs text-stone-600">
-                      Recebemos seus dados. Assim que o administrador aprovar, você poderá acessar as tarifas NET e comprar ingressos.
-                    </p>
-                    <button
-                      onClick={() => setAuthMode("login")}
-                      className="px-4 py-2 rounded-lg bg-amber-500 text-[#14281d] font-bold text-xs"
-                    >
-                      Voltar ao Login
-                    </button>
-                  </div>
-                )}
+                <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-sm">
+                  <div className="text-xs text-stone-500 font-semibold">Pedidos Totais</div>
+                  <div className="text-2xl font-bold text-[#14281d] mt-1">{orders.length}</div>
+                </div>
+                <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-sm">
+                  <div className="text-xs text-stone-500 font-semibold">Parceiros Cadastrados</div>
+                  <div className="text-2xl font-bold text-[#14281d] mt-1">{partners.length}</div>
+                </div>
               </div>
-            </div>
-          )}
 
-          {/* PARTNER AREA */}
-          {role === "partner" && (
-            <div className="flex-1 flex flex-col md:flex-row">
-              <aside className="no-print bg-[#14281d] text-white w-full md:w-64 p-5 flex flex-col gap-6">
-                <div className="flex items-center gap-3">
-                  <img
-                    src="./iguassu-balloon.jpg"
-                    alt="Logo"
-                    className="h-10 w-10 rounded-full object-cover border border-amber-400"
-                    onError={(e) => (e.currentTarget.style.display = "none")}
-                  />
-                  <div>
-                    <div className="font-bold text-sm leading-tight">
-                      Portal Parceiros
-                    </div>
-                    <div className="text-[11px] text-amber-400">
-                      Cataratas Tur Agência
-                    </div>
-                  </div>
-                </div>
-                <nav className="flex flex-row md:flex-col gap-1.5 overflow-x-auto">
-                  {[
-                    { id: "dashboard", label: "Início" },
-                    { id: "buy", label: "Comprar Ingressos" },
-                    { id: "pix", label: "Pagamento PIX" },
-                    { id: "orders", label: "Meus Pedidos" },
-                    { id: "tickets", label: "Meus Ingressos" },
-                  ].map((item) => (
-                    <button
-                      key={item.id}
-                      onClick={() => setPartnerTab(item.id)}
-                      className={`text-left px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition ${
-                        partnerTab === item.id
-                          ? "bg-amber-500 text-[#14281d] font-bold"
-                          : "hover:bg-white/10 text-stone-200"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
+              <div className="flex gap-2">
+                {[
+                  { id: "dashboard", label: "Parceiros" },
+                  { id: "orders", label: "Todos os Pedidos" },
+                  { id: "pricing", label: "Preços NET" },
+                ].map((tab) => (
                   <button
-                    onClick={() => setRole("login")}
-                    className="text-left px-3 py-2 rounded-lg text-sm text-red-300 hover:bg-red-900/30 mt-auto whitespace-nowrap"
+                    key={tab.id}
+                    onClick={() => setAdminTab(tab.id)}
+                    className={`px-4 py-2 rounded-lg text-xs font-bold ${
+                      adminTab === tab.id ? "bg-[#14281d] text-white" : "bg-white border border-stone-300"
+                    }`}
                   >
-                    Sair
+                    {tab.label}
                   </button>
-                </nav>
-              </aside>
-
-              <main className="flex-1 p-5 sm:p-8 max-w-6xl">
-                {partnerTab === "dashboard" && (
-                  <div className="space-y-6">
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                      <div>
-                        <h1 className="text-2xl font-bold text-[#14281d]">
-                          Bem-vindo, Marcos!
-                        </h1>
-                        <p className="text-sm text-stone-500">
-                          Acompanhe suas compras e emita ingressos com tarifa NET exclusiva.
-                        </p>
-                      </div>
-                      <button
-                        onClick={() => setPartnerTab("buy")}
-                        className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#14281d] font-bold text-sm shadow"
-                      >
-                        + Comprar Ingressos
-                      </button>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-sm">
-                        <div className="text-xs text-stone-500 font-semibold">
-                          Total de Pedidos
-                        </div>
-                        <div className="text-2xl font-bold text-[#14281d] mt-1">
-                          {orders.length}
-                        </div>
-                      </div>
-                      <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-sm">
-                        <div className="text-xs text-stone-500 font-semibold">
-                          Ingressos Emitidos
-                        </div>
-                        <div className="text-2xl font-bold text-emerald-700 mt-1">
-                          {tickets.length}
-                        </div>
-                      </div>
-                      <div className="bg-white p-5 rounded-xl border border-stone-200 shadow-sm">
-                        <div className="text-xs text-stone-500 font-semibold">
-                          Chave PIX (CNPJ)
-                        </div>
-                        <div className="text-sm font-bold text-[#14281d] mt-2">
-                          {PIX_KEY}
-                        </div>
-                      </div>
-                    </div>
-
-                    <h2 className="text-lg font-bold text-[#14281d] pt-2">
-                      Atrações Disponíveis
-                    </h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                      <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 flex gap-4 items-center">
-                        <img
-                          src="./iguassu-balloon.jpg"
-                          alt="Iguassu Balloon Tour"
-                          className="h-20 w-20 rounded-xl object-cover border border-amber-400 shrink-0"
-                          onError={(e) => (e.currentTarget.style.display = "none")}
-                        />
-                        <div>
-                          <span className="inline-block px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800 mb-1">
-                            DISPONÍVEL
-                          </span>
-                          <h3 className="font-bold text-[#14281d]">
-                            Iguassu Balloon Tour
-                          </h3>
-                          <p className="text-xs text-stone-600 mt-1">
-                            Experiência VIRTUAL imersiva de 10 minutos com óculos 6D em Foz do Iguaçu. Não é voo real de balão.
-                          </p>
-                          <button
-                            onClick={() => setPartnerTab("buy")}
-                            className="mt-3 text-xs font-bold text-amber-600 hover:underline"
-                          >
-                            Ver tarifas NET →
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 flex gap-4 items-center opacity-90">
-                        <img
-                          src="./dino-adventure.jpeg"
-                          alt="Dino Adventure"
-                          className="h-20 w-20 rounded-xl object-cover border border-red-500 shrink-0"
-                          onError={(e) => (e.currentTarget.style.display = "none")}
-                        />
-                        <div>
-                          <span className="inline-block px-2 py-0.5 text-[10px] font-bold rounded bg-red-100 text-red-700 mb-1">
-                            EM BREVE
-                          </span>
-                          <h3 className="font-bold text-[#14281d]">
-                            Dino Adventure
-                          </h3>
-                          <p className="text-xs text-stone-600 mt-1">
-                            Aventura radical com tirolesa e arvorismo em meio aos dinossauros. Vendas em breve no portal!
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {partnerTab === "buy" && (
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div className="lg:col-span-2 space-y-4">
-                      <div>
-                        <h1 className="text-2xl font-bold text-[#14281d]">
-                          Iguassu Balloon Tour — Tarifas NET
-                        </h1>
-                        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2">
-                          <strong>Importante:</strong> Esta é uma experiência VIRTUAL em óculos 6D (duração de 10 minutos). Não é um voo real de balão.
-                        </p>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {products.map((p) => (
-                          <div
-                            key={p.id}
-                            className="bg-white rounded-xl border border-stone-200 p-4 flex items-center justify-between shadow-sm"
-                          >
-                            <div>
-                              <div className="font-bold text-[#14281d]">
-                                {p.name}
-                              </div>
-                              <div className="text-sm font-bold text-emerald-700">
-                                {fmtBRL(p.price)}
-                              </div>
-                            </div>
-                            <button
-                              onClick={() => addToCart(p)}
-                              className="px-3 py-1.5 rounded-lg bg-[#14281d] hover:bg-emerald-900 text-white text-xs font-bold"
-                            >
-                              + Adicionar
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="bg-white rounded-2xl border border-stone-200 p-5 h-fit shadow-sm">
-                      <h2 className="font-bold text-[#14281d] mb-3">
-                        Seu Carrinho
-                      </h2>
-                      {cart.length === 0 ? (
-                        <p className="text-xs text-stone-500">
-                          Nenhum ingresso selecionado ainda.
-                        </p>
-                      ) : (
-                        <div className="space-y-3">
-                          {cart.map((item) => (
-                            <div
-                              key={item.id}
-                              className="flex items-center justify-between text-xs border-b pb-2"
-                            >
-                              <div>
-                                <div className="font-semibold">{item.name}</div>
-                                <div className="text-stone-500">
-                                  {fmtBRL(item.price)} un.
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <button
-                                  onClick={() => updateCartQty(item.id, -1)}
-                                  className="w-6 h-6 rounded bg-stone-200 font-bold"
-                                >
-                                  -
-                                </button>
-                                <span className="font-bold">{item.qty}</span>
-                                <button
-                                  onClick={() => updateCartQty(item.id, 1)}
-                                  className="w-6 h-6 rounded bg-stone-200 font-bold"
-                                >
-                                  +
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                          <div className="flex justify-between font-bold text-base pt-2 text-[#14281d]">
-                            <span>Total:</span>
-                            <span>{fmtBRL(cartTotal)}</span>
-                          </div>
-                          <button
-                            onClick={handleCheckout}
-                            className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#14281d] font-bold text-sm"
-                          >
-                            Finalizar e Pagar com PIX
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {partnerTab === "pix" && (
-                  <div className="max-w-lg mx-auto bg-white rounded-2xl border border-stone-200 shadow-sm p-6 text-center space-y-4">
-                    <div className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">
-                      PAGAMENTO VIA PIX
-                    </div>
-                    <h2 className="text-xl font-bold text-[#14281d]">
-                      {lastOrder
-                        ? `Pedido ${lastOrder.id} — ${fmtBRL(lastOrder.total)}`
-                        : "Chave PIX Oficial"}
-                    </h2>
-                    <p className="text-xs text-stone-600">
-                      Copie a chave PIX (CNPJ) abaixo, faça o pagamento no app do seu banco e clique no botão do WhatsApp para enviar o comprovante.
-                    </p>
-                    <div className="bg-stone-100 rounded-xl p-4 flex items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-lg text-[#14281d]">
-                        {PIX_KEY}
-                      </span>
-                      <button
-                        onClick={copyPix}
-                        className="px-3 py-1.5 rounded-lg bg-[#14281d] text-white text-xs font-bold"
-                      >
-                        {copiedPix ? "Copiado!" : "Copiar PIX"}
-                      </button>
-                    </div>
-                    <button
-                      onClick={() =>
-                        openWhatsAppProof(
-                          lastOrder || {
-                            id: "PED-NOVO",
-                            total: 0,
-                            items: [],
-                          }
-                        )
-                      }
-                      className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm"
-                    >
-                      Já paguei — Enviar comprovante no WhatsApp ({WHATSAPP_DISPLAY})
-                    </button>
-                    <button
-                      onClick={() => setPartnerTab("tickets")}
-                      className="text-xs text-stone-500 hover:underline"
-                    >
-                      Ver meus ingressos gerados
-                    </button>
-                  </div>
-                )}
-
-                {partnerTab === "orders" && (
-                  <div className="space-y-4">
-                    <h1 className="text-2xl font-bold text-[#14281d]">
-                      Meus Pedidos
-                    </h1>
-                    <div className="bg-white rounded-xl border border-stone-200 overflow-x-auto">
-                      <table className="w-full text-sm text-left">
-                        <thead className="bg-stone-100 text-xs text-stone-600">
-                          <tr>
-                            <th className="p-3">Pedido</th>
-                            <th className="p-3">Data</th>
-                            <th className="p-3">Total</th>
-                            <th className="p-3">Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {orders.map((o) => (
-                            <tr key={o.id} className="border-t">
-                              <td className="p-3 font-bold">{o.id}</td>
-                              <td className="p-3">{o.date}</td>
-                              <td className="p-3 font-semibold text-emerald-700">
-                                {fmtBRL(o.total)}
-                              </td>
-                              <td className="p-3">
-                                <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">
-                                  {o.status}
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-
-                {partnerTab === "tickets" && (
-                  <div className="space-y-4">
-                    <h1 className="text-2xl font-bold text-[#14281d]">
-                      Meus Ingressos Digitais
-                    </h1>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {tickets.map((t) => (
-                        <div
-                          key={t.code}
-                          className="bg-white rounded-2xl border border-stone-200 p-4 flex gap-4 items-center shadow-sm"
-                        >
-                          <QRCodeSVG value={t.code} size={96} />
-                          <div className="flex-1 text-xs space-y-1">
-                            <span
-                              className={`inline-block px-2 py-0.5 rounded font-bold text-[10px] ${
-                                t.status === "VÁLIDO"
-                                  ? "bg-emerald-100 text-emerald-800"
-                                  : "bg-red-100 text-red-700"
-                              }`}
-                            >
-                              {t.status}
-                            </span>
-                            <div className="font-bold text-sm text-[#14281d]">
-                              {t.attraction} — {t.product}
-                            </div>
-                            <div className="font-mono text-stone-500">
-                              {t.code}
-                            </div>
-                            <div className="flex gap-2 pt-2">
-                              <button
-                                onClick={() => setPrintTicket(t)}
-                                className="px-3 py-1 rounded bg-[#14281d] text-white font-bold"
-                              >
-                                Imprimir / PDF
-                              </button>
-                              <button
-                                onClick={() => {
-                                  const msg = `Seu ingresso *${t.attraction} (${t.product})*\nCódigo: *${t.code}*\nPedido: ${t.orderId}`;
-                                  window.open(
-                                    `https://wa.me/?text=${encodeURIComponent(msg)}`,
-                                    "_blank"
-                                  );
-                                }}
-                                className="px-3 py-1 rounded bg-emerald-600 text-white font-bold"
-                              >
-                                WhatsApp
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </main>
-            </div>
-          )}
-
-          {/* ADMIN AREA */}
-          {role === "admin" && (
-            <div className="flex-1 p-5 sm:p-8 max-w-6xl mx-auto w-full space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <h1 className="text-2xl font-bold text-[#14281d]">
-                  Painel Administrativo
-                </h1>
-                <div className="flex gap-2">
-                  {[
-                    { id: "dashboard", label: "Parceiros" },
-                    { id: "pricing", label: "Preços NET" },
-                    { id: "orders", label: "Pedidos" },
-                  ].map((tab) => (
-                    <button
-                      key={tab.id}
-                      onClick={() => setAdminTab(tab.id)}
-                      className={`px-4 py-1.5 rounded-lg text-xs font-bold ${
-                        adminTab === tab.id
-                          ? "bg-[#14281d] text-white"
-                          : "bg-white border border-stone-300 text-stone-700"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
+                ))}
               </div>
 
               {adminTab === "dashboard" && (
-                <div className="bg-white rounded-xl border border-stone-200 overflow-x-auto">
+                <div className="bg-white rounded-xl border overflow-x-auto">
                   <table className="w-full text-sm text-left">
-                    <thead className="bg-stone-100 text-xs text-stone-600">
+                    <thead className="bg-stone-100 text-xs">
                       <tr>
-                        <th className="p-3">Empresa</th>
-                        <th className="p-3">Contato</th>
+                        <th className="p-3">Empresa / Nome</th>
+                        <th className="p-3">E-mail</th>
+                        <th className="p-3">Papel</th>
                         <th className="p-3">Status</th>
                         <th className="p-3">Ação</th>
                       </tr>
@@ -872,40 +580,64 @@
                     <tbody>
                       {partners.map((p) => (
                         <tr key={p.id} className="border-t">
-                          <td className="p-3 font-bold">{p.company}</td>
+                          <td className="p-3 font-bold">{p.company_name || p.full_name}</td>
                           <td className="p-3 text-xs">{p.email}</td>
+                          <td className="p-3 text-xs uppercase">{p.role}</td>
+                          <td className="p-3 text-xs font-bold">{p.status}</td>
                           <td className="p-3">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                                p.status === "Aprovado"
-                                  ? "bg-emerald-100 text-emerald-800"
-                                  : "bg-amber-100 text-amber-800"
-                              }`}
-                            >
-                              {p.status}
-                            </span>
+                            {p.role !== "admin" && (
+                              <button
+                                onClick={async () => {
+                                  const next = p.status === "Aprovado" ? "Bloqueado" : "Aprovado";
+                                  await supabase.from("profiles").update({ status: next }).eq("id", p.id);
+                                  loadUserData(session.user.id);
+                                }}
+                                className="px-3 py-1 rounded bg-[#14281d] text-white text-xs font-bold"
+                              >
+                                {p.status === "Aprovado" ? "Bloquear" : "Aprovar"}
+                              </button>
+                            )}
                           </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              {adminTab === "orders" && (
+                <div className="bg-white rounded-xl border overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-stone-100 text-xs">
+                      <tr>
+                        <th className="p-3">Pedido</th>
+                        <th className="p-3">Parceiro</th>
+                        <th className="p-3">Data</th>
+                        <th className="p-3">Total</th>
+                        <th className="p-3">Status</th>
+                        <th className="p-3">Ação</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {orders.map((o) => (
+                        <tr key={o.id} className="border-t">
+                          <td className="p-3 font-bold">{o.id}</td>
+                          <td className="p-3">{o.partner_name}</td>
+                          <td className="p-3 text-xs">{fmtDate(o.created_at)}</td>
+                          <td className="p-3 font-bold text-emerald-700">{fmtBRL(o.total)}</td>
+                          <td className="p-3 text-xs font-bold">{o.status}</td>
                           <td className="p-3">
-                            <button
-                              onClick={() =>
-                                setPartners((prev) =>
-                                  prev.map((x) =>
-                                    x.id === p.id
-                                      ? {
-                                          ...x,
-                                          status:
-                                            x.status === "Aprovado"
-                                              ? "Bloqueado"
-                                              : "Aprovado",
-                                        }
-                                      : x
-                                  )
-                                )
-                              }
-                              className="px-3 py-1 rounded bg-[#14281d] text-white text-xs font-bold"
-                            >
-                              {p.status === "Aprovado" ? "Bloquear" : "Aprovar"}
-                            </button>
+                            {o.status !== "Pago" && (
+                              <button
+                                onClick={async () => {
+                                  await supabase.from("orders").update({ status: "Pago" }).eq("id", o.id);
+                                  loadUserData(session.user.id);
+                                }}
+                                className="px-3 py-1 rounded bg-emerald-600 text-white text-xs font-bold"
+                              >
+                                Marcar Pago
+                              </button>
+                            )}
                           </td>
                         </tr>
                       ))}
@@ -915,26 +647,19 @@
               )}
 
               {adminTab === "pricing" && (
-                <div className="bg-white rounded-xl border border-stone-200 p-5 space-y-3">
-                  <h2 className="font-bold text-[#14281d]">
-                    Editar Preços NET — Iguassu Balloon Tour
-                  </h2>
+                <div className="bg-white rounded-xl border p-5 space-y-3">
                   {products.map((p) => (
-                    <div
-                      key={p.id}
-                      className="flex items-center justify-between border-b pb-2"
-                    >
+                    <div key={p.id} className="flex items-center justify-between border-b pb-2">
                       <span className="font-medium text-sm">{p.name}</span>
                       <input
                         type="number"
-                        value={p.price}
-                        onChange={(e) => {
-                          const val = Number(e.target.value);
-                          setProducts((prev) =>
-                            prev.map((x) =>
-                              x.id === p.id ? { ...x, price: val } : x
-                            )
-                          );
+                        defaultValue={p.price}
+                        onBlur={async (e) => {
+                          await supabase
+                            .from("products")
+                            .update({ price: Number(e.target.value) })
+                            .eq("id", p.id);
+                          loadUserData(session.user.id);
                         }}
                         className="w-28 px-2 py-1 border rounded text-right font-bold text-emerald-700"
                       />
@@ -942,14 +667,227 @@
                   ))}
                 </div>
               )}
+            </main>
+          </div>
+        );
+      }
 
-              {adminTab === "orders" && (
-                <div className="bg-white rounded-xl border border-stone-200 overflow-x-auto">
+      // ÁREA DO OPERADOR QR (SOMENTE ROLE === 'operator')
+      if (profile.role === "operator") {
+        return (
+          <div className="min-h-screen bg-stone-50 p-5">
+            <div className="max-w-md mx-auto bg-white rounded-2xl border p-6 shadow-sm space-y-4">
+              <div className="flex justify-between items-center">
+                <h1 className="text-lg font-bold text-[#14281d]">Validador QR Code</h1>
+                <button onClick={handleLogout} className="text-xs text-red-600 font-bold">Sair</button>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  placeholder="Ex: IBT-2026-12345"
+                  value={scanInput}
+                  onChange={(e) => setScanInput(e.target.value)}
+                  className="flex-1 px-3 py-2 border rounded-lg text-sm uppercase"
+                />
+                <button
+                  onClick={validateTicket}
+                  className="px-4 py-2 rounded-lg bg-amber-500 text-[#14281d] font-bold text-sm"
+                >
+                  Validar
+                </button>
+              </div>
+              {scanResult && (
+                <div
+                  className={`p-4 rounded-xl text-center space-y-2 border ${
+                    scanResult.status === "VÁLIDO"
+                      ? "bg-emerald-50 border-emerald-300"
+                      : "bg-red-50 border-red-300"
+                  }`}
+                >
+                  <div className="font-black text-lg">{scanResult.status}</div>
+                  <div className="font-mono text-xs">{scanResult.code}</div>
+                  {scanResult.product_name && (
+                    <div className="text-xs font-semibold">{scanResult.attraction} — {scanResult.product_name}</div>
+                  )}
+                  {scanResult.status === "VÁLIDO" && (
+                    <button
+                      onClick={() => redeemTicket(scanResult.code)}
+                      className="w-full py-2 rounded-lg bg-emerald-600 text-white font-bold text-sm mt-2"
+                    >
+                      Confirmar Utilização (Dar Baixa)
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      // ÁREA DO PARCEIRO APROVADO
+      return (
+        <div className="min-h-screen flex flex-col md:flex-row">
+          <aside className="no-print bg-[#14281d] text-white w-full md:w-64 p-5 flex flex-col gap-6">
+            <div className="flex items-center gap-3">
+              <img
+                src="./iguassu-balloon.jpg"
+                alt="Logo"
+                className="h-10 w-10 rounded-full object-cover border border-amber-400"
+                onError={(e) => (e.currentTarget.style.display = "none")}
+              />
+              <div>
+                <div className="font-bold text-sm leading-tight">Portal Parceiros</div>
+                <div className="text-[11px] text-amber-400">{profile.company_name || profile.full_name}</div>
+              </div>
+            </div>
+            <nav className="flex flex-row md:flex-col gap-1.5 overflow-x-auto">
+              {[
+                { id: "dashboard", label: "Início" },
+                { id: "buy", label: "Comprar Ingressos" },
+                { id: "pix", label: "Pagamento PIX" },
+                { id: "orders", label: "Meus Pedidos" },
+                { id: "tickets", label: "Meus Ingressos" },
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => setPartnerTab(item.id)}
+                  className={`text-left px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition ${
+                    partnerTab === item.id ? "bg-amber-500 text-[#14281d] font-bold" : "hover:bg-white/10 text-stone-200"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+              <button
+                onClick={handleLogout}
+                className="text-left px-3 py-2 rounded-lg text-sm text-red-300 hover:bg-red-900/30 mt-auto whitespace-nowrap"
+              >
+                Sair
+              </button>
+            </nav>
+          </aside>
+
+          <main className="flex-1 p-5 sm:p-8 max-w-6xl">
+            {partnerTab === "dashboard" && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h1 className="text-2xl font-bold text-[#14281d]">Olá, {profile.full_name}!</h1>
+                    <p className="text-sm text-stone-500">Compre ingressos com tarifa NET exclusiva.</p>
+                  </div>
+                  <button
+                    onClick={() => setPartnerTab("buy")}
+                    className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#14281d] font-bold text-sm shadow"
+                  >
+                    + Comprar Ingressos
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="bg-white rounded-2xl border p-5 flex gap-4 items-center">
+                    <img src="./iguassu-balloon.jpg" alt="Iguassu Balloon Tour" className="h-20 w-20 rounded-xl object-cover border border-amber-400" onError={(e) => (e.currentTarget.style.display = "none")} />
+                    <div>
+                      <span className="inline-block px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800 mb-1">DISPONÍVEL</span>
+                      <h3 className="font-bold text-[#14281d]">Iguassu Balloon Tour</h3>
+                      <p className="text-xs text-stone-600 mt-1">Experiência VIRTUAL imersiva de 10 minutos com óculos 6D.</p>
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-2xl border p-5 flex gap-4 items-center opacity-90">
+                    <img src="./dino-adventure.jpeg" alt="Dino Adventure" className="h-20 w-20 rounded-xl object-cover border border-red-500" onError={(e) => (e.currentTarget.style.display = "none")} />
+                    <div>
+                      <span className="inline-block px-2 py-0.5 text-[10px] font-bold rounded bg-red-100 text-red-700 mb-1">EM BREVE</span>
+                      <h3 className="font-bold text-[#14281d]">Dino Adventure</h3>
+                      <p className="text-xs text-stone-600 mt-1">Aventura radical com tirolesa e arvorismo.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {partnerTab === "buy" && (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-4">
+                  <h1 className="text-2xl font-bold text-[#14281d]">Tarifas NET — Iguassu Balloon Tour</h1>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {products.map((p) => (
+                      <div key={p.id} className="bg-white rounded-xl border p-4 flex items-center justify-between shadow-sm">
+                        <div>
+                          <div className="font-bold text-[#14281d]">{p.name}</div>
+                          <div className="text-sm font-bold text-emerald-700">{fmtBRL(p.price)}</div>
+                        </div>
+                        <button
+                          onClick={() => addToCart(p)}
+                          className="px-3 py-1.5 rounded-lg bg-[#14281d] text-white text-xs font-bold"
+                        >
+                          + Adicionar
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-2xl border p-5 h-fit shadow-sm">
+                  <h2 className="font-bold text-[#14281d] mb-3">Seu Carrinho</h2>
+                  {cart.length === 0 ? (
+                    <p className="text-xs text-stone-500">Nenhum ingresso selecionado.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {cart.map((item) => (
+                        <div key={item.id} className="flex items-center justify-between text-xs border-b pb-2">
+                          <div>
+                            <div className="font-semibold">{item.name}</div>
+                            <div className="text-stone-500">{fmtBRL(item.price)} un.</div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button onClick={() => updateCartQty(item.id, -1)} className="w-6 h-6 rounded bg-stone-200 font-bold">-</button>
+                            <span className="font-bold">{item.qty}</span>
+                            <button onClick={() => updateCartQty(item.id, 1)} className="w-6 h-6 rounded bg-stone-200 font-bold">+</button>
+                          </div>
+                        </div>
+                      ))}
+                      <div className="flex justify-between font-bold text-base pt-2 text-[#14281d]">
+                        <span>Total:</span>
+                        <span>{fmtBRL(cartTotal)}</span>
+                      </div>
+                      <button
+                        onClick={handleCheckout}
+                        className="w-full py-2.5 rounded-xl bg-amber-500 text-[#14281d] font-bold text-sm"
+                      >
+                        Finalizar e Pagar com PIX
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {partnerTab === "pix" && (
+              <div className="max-w-lg mx-auto bg-white rounded-2xl border p-6 text-center space-y-4">
+                <h2 className="text-xl font-bold text-[#14281d]">
+                  {lastOrder ? `Pedido ${lastOrder.id} — ${fmtBRL(lastOrder.total)}` : "Chave PIX Oficial"}
+                </h2>
+                <div className="bg-stone-100 rounded-xl p-4 flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-lg text-[#14281d]">{PIX_KEY}</span>
+                  <button onClick={copyPix} className="px-3 py-1.5 rounded-lg bg-[#14281d] text-white text-xs font-bold">
+                    {copiedPix ? "Copiado!" : "Copiar PIX"}
+                  </button>
+                </div>
+                <button
+                  onClick={() => openWhatsAppProof(lastOrder || { id: "PED-NOVO", total: 0, items: [] })}
+                  className="w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm"
+                >
+                  Já paguei — Enviar comprovante no WhatsApp ({WHATSAPP_DISPLAY})
+                </button>
+              </div>
+            )}
+
+            {partnerTab === "orders" && (
+              <div className="space-y-4">
+                <h1 className="text-2xl font-bold text-[#14281d]">Meus Pedidos</h1>
+                <div className="bg-white rounded-xl border overflow-x-auto">
                   <table className="w-full text-sm text-left">
-                    <thead className="bg-stone-100 text-xs text-stone-600">
+                    <thead className="bg-stone-100 text-xs">
                       <tr>
                         <th className="p-3">Pedido</th>
-                        <th className="p-3">Parceiro</th>
+                        <th className="p-3">Data</th>
                         <th className="p-3">Total</th>
                         <th className="p-3">Status</th>
                       </tr>
@@ -958,117 +896,51 @@
                       {orders.map((o) => (
                         <tr key={o.id} className="border-t">
                           <td className="p-3 font-bold">{o.id}</td>
-                          <td className="p-3">{o.partner}</td>
-                          <td className="p-3 font-bold">{fmtBRL(o.total)}</td>
-                          <td className="p-3">{o.status}</td>
+                          <td className="p-3">{fmtDate(o.created_at)}</td>
+                          <td className="p-3 font-semibold text-emerald-700">{fmtBRL(o.total)}</td>
+                          <td className="p-3 text-xs font-bold">{o.status}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              )}
-            </div>
-          )}
+              </div>
+            )}
 
-          {/* OPERATOR QR */}
-          {role === "operator" && (
-            <div className="flex-1 p-5 max-w-md mx-auto w-full space-y-5">
-              <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-4">
-                <h1 className="text-xl font-bold text-[#14281d] text-center">
-                  Validador QR Code
-                </h1>
-                <div className="flex gap-2">
-                  <input
-                    placeholder="Ex: IBT-2026-0001"
-                    value={scanInput}
-                    onChange={(e) => setScanInput(e.target.value)}
-                    className="flex-1 px-3 py-2 border rounded-lg text-sm uppercase"
-                  />
-                  <button
-                    onClick={() => validateTicket()}
-                    className="px-4 py-2 rounded-lg bg-amber-500 text-[#14281d] font-bold text-sm"
-                  >
-                    Validar
-                  </button>
-                </div>
-                <div className="text-xs text-stone-500">
-                  Teste rápido:{" "}
-                  {tickets.slice(0, 2).map((t) => (
-                    <button
-                      key={t.code}
-                      onClick={() => {
-                        setScanInput(t.code);
-                        validateTicket(t.code);
-                      }}
-                      className="underline mr-2 text-emerald-700 font-semibold"
-                    >
-                      {t.code}
-                    </button>
+            {partnerTab === "tickets" && (
+              <div className="space-y-4">
+                <h1 className="text-2xl font-bold text-[#14281d]">Meus Ingressos</h1>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {tickets.map((t) => (
+                    <div key={t.code} className="bg-white rounded-2xl border p-4 flex gap-4 items-center shadow-sm">
+                      <QRCodeSVG value={t.code} size={96} />
+                      <div className="flex-1 text-xs space-y-1">
+                        <div className="font-bold text-sm text-[#14281d]">{t.attraction} — {t.product_name}</div>
+                        <div className="font-mono text-stone-500">{t.code}</div>
+                        <div className="font-bold text-emerald-700">{t.status}</div>
+                        <button onClick={() => setPrintTicket(t)} className="px-3 py-1 rounded bg-[#14281d] text-white font-bold mt-1">
+                          Imprimir / PDF
+                        </button>
+                      </div>
+                    </div>
                   ))}
                 </div>
-
-                {scanResult && (
-                  <div
-                    className={`p-4 rounded-xl text-center space-y-2 border ${
-                      scanResult.status === "VÁLIDO"
-                        ? "bg-emerald-50 border-emerald-300"
-                        : "bg-red-50 border-red-300"
-                    }`}
-                  >
-                    <div className="font-black text-lg">
-                      {scanResult.status}
-                    </div>
-                    <div className="font-mono text-xs">{scanResult.code}</div>
-                    {scanResult.status === "VÁLIDO" && (
-                      <button
-                        onClick={() => redeemTicket(scanResult.code)}
-                        className="w-full py-2 rounded-lg bg-emerald-600 text-white font-bold text-sm mt-2"
-                      >
-                        Confirmar Utilização (Dar Baixa)
-                      </button>
-                    )}
-                  </div>
-                )}
               </div>
-            </div>
-          )}
+            )}
+          </main>
 
-          {/* PRINT MODAL */}
           {printTicket && (
             <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
               <div className="bg-white rounded-2xl p-6 max-w-sm w-full text-center space-y-3 shadow-2xl">
-                <img
-                  src="./iguassu-balloon.jpg"
-                  alt="Logo"
-                  className="h-14 w-14 mx-auto rounded-full object-cover border border-amber-500"
-                  onError={(e) => (e.currentTarget.style.display = "none")}
-                />
-                <h2 className="font-bold text-lg text-[#14281d]">
-                  {printTicket.attraction}
-                </h2>
-                <p className="text-sm font-semibold">{printTicket.product}</p>
+                <h2 className="font-bold text-lg text-[#14281d]">{printTicket.attraction}</h2>
+                <p className="text-sm font-semibold">{printTicket.product_name}</p>
                 <div className="flex justify-center py-2">
                   <QRCodeSVG value={printTicket.code} size={150} />
                 </div>
-                <div className="font-mono font-bold text-sm">
-                  {printTicket.code}
-                </div>
-                <div className="text-xs text-stone-500">
-                  Pedido: {printTicket.orderId} • Emitido em {printTicket.issuedAt}
-                </div>
+                <div className="font-mono font-bold text-sm">{printTicket.code}</div>
                 <div className="no-print flex gap-2 pt-3">
-                  <button
-                    onClick={() => window.print()}
-                    className="flex-1 py-2 rounded-lg bg-[#14281d] text-white font-bold text-xs"
-                  >
-                    Imprimir / Salvar PDF
-                  </button>
-                  <button
-                    onClick={() => setPrintTicket(null)}
-                    className="px-4 py-2 rounded-lg bg-stone-200 font-bold text-xs"
-                  >
-                    Fechar
-                  </button>
+                  <button onClick={() => window.print()} className="flex-1 py-2 rounded-lg bg-[#14281d] text-white font-bold text-xs">Imprimir</button>
+                  <button onClick={() => setPrintTicket(null)} className="px-4 py-2 rounded-lg bg-stone-200 font-bold text-xs">Fechar</button>
                 </div>
               </div>
             </div>
