@@ -168,8 +168,8 @@
             </div>
 
             <div class="mt-4">
-              <label for="client-name" class="block text-xs text-slate-400 mb-1">Nome do Visitante / Agência (opcional)</label>
-              <input id="client-name" type="text" placeholder="Ex.: João Silva / Agência X" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+              <label for="client-name" class="block text-xs text-slate-400 mb-1">Nome do Parceiro / Agência</label>
+              <input id="client-name" type="text" placeholder="Ex.: Agência Cataratas / João" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
             </div>
 
             <div class="mt-5 pt-4 border-t border-slate-700 flex items-center justify-between">
@@ -185,35 +185,41 @@
                   Copiar
                 </button>
               </div>
+              <p class="text-[11px] text-slate-400 mt-2">
+                Os QR Codes do pedido serão liberados após a aprovação do pagamento.
+              </p>
             </div>
 
-            <button onclick="finalizeOrderAndGenerateVouchers()" class="mt-4 w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition cursor-pointer">
-              Gerar QR Codes e Finalizar Pedido
+            <button onclick="finalizeOrderPending()" class="mt-4 w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+              Registrar Pedido e Aguardar Pagamento
             </button>
           </aside>
 
         </div>
       </div>
 
-      <!-- SEÇÃO: Vouchers / QR Codes Gerados -->
-      <section id="vouchers-section" class="hidden bg-cardBg border border-emerald-500/40 rounded-2xl p-6 shadow-xl">
+      <!-- SEÇÃO: Vouchers / Status de Pagamento -->
+      <section id="vouchers-section" class="hidden bg-cardBg border border-amber-500/40 rounded-2xl p-6 shadow-xl">
         <div class="flex flex-wrap items-center justify-between gap-4 mb-6 no-print">
           <div>
-            <span class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              Pedido Emitido
+            <span id="order-status-badge" class="text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              Aguardando Aprovação do Pedido
             </span>
-            <h3 class="text-2xl font-bold text-white mt-2">Vouchers Individuais com QR Code Único</h3>
-            <p class="text-sm text-slate-400">Cada ingresso abaixo possui um código exclusivo para validação na entrada.</p>
+            <h3 class="text-2xl font-bold text-white mt-2">Pedido <span id="current-order-id-label" class="text-amber-400 font-mono"></span></h3>
+            <p id="order-status-desc" class="text-sm text-slate-400">Faça o pagamento via PIX e envie o comprovante no WhatsApp. Assim que o pedido for aprovado, todos os QR Codes serão liberados.</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-sm font-medium cursor-pointer">
-              Imprimir / Salvar PDF
+            <button onclick="refreshCurrentVouchersStatus()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold cursor-pointer">
+              Verificar Aprovação
             </button>
             <button onclick="sendOrderWhatsApp()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold cursor-pointer">
-              Enviar no WhatsApp
+              Enviar Comprovante no WhatsApp
             </button>
-            <button onclick="newOrder()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-bold cursor-pointer">
+            <button id="btn-print-vouchers" onclick="window.print()" class="hidden px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-sm font-medium cursor-pointer">
+              Imprimir / Salvar PDF
+            </button>
+            <button onclick="newOrder()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium cursor-pointer">
               + Novo Pedido
             </button>
           </div>
@@ -233,8 +239,6 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          
-          <!-- Aviso Iguassu Balloon Tour -->
           <div class="bg-slate-900/70 border border-amber-500/30 rounded-xl p-5">
             <h4 class="text-base font-bold text-amber-400 mb-2">Iguassu Balloon Tour (Tarifa Única R$ 25,00)</h4>
             <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
@@ -246,7 +250,6 @@
             </ul>
           </div>
 
-          <!-- Aviso Dino Adventure -->
           <div class="bg-slate-900/70 border border-emerald-500/30 rounded-xl p-5">
             <h4 class="text-base font-bold text-emerald-400 mb-2">Dino Adventure (Tarifa Única R$ 40,00)</h4>
             <ul class="space-y-2 text-sm text-slate-300 list-disc list-inside">
@@ -257,20 +260,18 @@
               <li><strong>Recomendação:</strong> Orientar o visitante a utilizar calçado fechado (tênis) e roupas confortáveis para realizar o percurso.</li>
             </ul>
           </div>
-
         </div>
 
         <div class="mt-5 p-4 rounded-xl bg-slate-800/70 border border-slate-700 text-sm text-slate-300">
           <p>
-            <strong class="text-white">Atenção Parceiro:</strong> Os valores acima são <strong>tarifa única NET</strong> (sem variação de meia-entrada). O acesso é liberado mediante apresentação do ingresso/voucher com QR Code único após a confirmação do pagamento via PIX.
+            <strong class="text-white">Atenção Parceiro:</strong> Os valores acima são <strong>tarifa única NET</strong> (sem variação de meia-entrada). Os QR Codes do pedido só são liberados após a aprovação do pagamento via PIX.
           </p>
         </div>
       </section>
     </div>
 
-    <!-- ABA 2: OPERADOR / ADMIN (Validação e Relatório) -->
+    <!-- ABA 2: OPERADOR / ADMIN -->
     <div id="tab-admin" class="hidden space-y-6">
-      <!-- Login Admin -->
       <div id="admin-login-box" class="max-w-md mx-auto bg-cardBg border border-slate-700 rounded-2xl p-6 shadow-xl">
         <h2 class="text-xl font-bold text-white mb-1">Acesso Operador / Admin</h2>
         <p class="text-xs text-slate-400 mb-4">Entre com seu e-mail e senha cadastrados no Supabase.</p>
@@ -296,33 +297,33 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 class="text-2xl font-bold text-white">Painel do Operador &amp; Administração</h2>
-            <p class="text-xs text-emerald-400" id="supabase-status">Conectado ao Supabase</p>
+            <p class="text-xs text-emerald-400">Conectado ao Supabase • Aprovação por Pedido</p>
           </div>
           <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer">
             Sair do Painel
           </button>
         </div>
 
-        <!-- Resumo de Vendas -->
+        <!-- Resumo -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
-            <p class="text-xs text-slate-400 uppercase font-medium">Total de Ingressos Emitidos</p>
-            <p id="stat-total-tickets" class="text-3xl font-extrabold text-white mt-1">0</p>
+            <p class="text-xs text-slate-400 uppercase font-medium">Pedidos Pendentes</p>
+            <p id="stat-pending-orders" class="text-3xl font-extrabold text-amber-400 mt-1">0</p>
           </div>
           <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
-            <p class="text-xs text-slate-400 uppercase font-medium">Ingressos Validados</p>
-            <p id="stat-used-tickets" class="text-3xl font-extrabold text-emerald-400 mt-1">0</p>
+            <p class="text-xs text-slate-400 uppercase font-medium">Pedidos Aprovados</p>
+            <p id="stat-approved-orders" class="text-3xl font-extrabold text-emerald-400 mt-1">0</p>
           </div>
           <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
-            <p class="text-xs text-slate-400 uppercase font-medium">Faturamento Total NET</p>
-            <p id="stat-total-revenue" class="text-3xl font-extrabold text-amber-400 mt-1">R$ 0,00</p>
+            <p class="text-xs text-slate-400 uppercase font-medium">Faturamento Aprovado NET</p>
+            <p id="stat-total-revenue" class="text-3xl font-extrabold text-white mt-1">R$ 0,00</p>
           </div>
         </div>
 
         <!-- Validador de Código / QR Code -->
         <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-6">
-          <h3 class="text-lg font-bold text-white mb-2">Validar Ingresso (Check-in)</h3>
-          <p class="text-xs text-slate-400 mb-4">Digite ou leia com o leitor de QR Code o código único do visitante (ex.: <code>IBT-1234-AB</code>).</p>
+          <h3 class="text-lg font-bold text-white mb-2">Validar Ingresso na Entrada (Check-in)</h3>
+          <p class="text-xs text-slate-400 mb-4">Leia ou digite o código individual do ingresso para dar baixa (somente pedidos aprovados são aceitos).</p>
           <div class="flex flex-wrap gap-3">
             <input id="validate-code-input" type="text" placeholder="IBT-0000-XX" class="flex-1 min-w-[220px] px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono uppercase focus:outline-none focus:border-emerald-500" />
             <button onclick="validateTicketCode()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm cursor-pointer">
@@ -332,26 +333,26 @@
           <div id="validate-result" class="mt-4 hidden p-3 rounded-xl text-sm font-medium"></div>
         </div>
 
-        <!-- Lista de Ingressos Emitidos -->
+        <!-- Tabela AGRUPADA POR PEDIDO -->
         <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-6 overflow-x-auto">
           <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-bold text-white">Histórico de Ingressos Emitidos</h3>
+            <h3 class="text-lg font-bold text-white">Pedidos dos Parceiros (Aprovação Única)</h3>
             <button onclick="renderAdminDashboard()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
-              Atualizar
+              Atualizar Lista
             </button>
           </div>
           <table class="w-full text-left text-sm">
             <thead>
               <tr class="border-b border-slate-700 text-slate-400 text-xs uppercase">
-                <th class="py-2 pr-4">Código</th>
-                <th class="py-2 pr-4">Atração</th>
-                <th class="py-2 pr-4">Visitante / Agência</th>
-                <th class="py-2 pr-4">Valor</th>
-                <th class="py-2 pr-4">Emissão</th>
-                <th class="py-2">Status</th>
+                <th class="py-2 pr-4">Pedido</th>
+                <th class="py-2 pr-4">Parceiro / Agência</th>
+                <th class="py-2 pr-4">Itens do Pedido</th>
+                <th class="py-2 pr-4">Total NET</th>
+                <th class="py-2 pr-4">Status</th>
+                <th class="py-2">Ação</th>
               </tr>
             </thead>
-            <tbody id="admin-tickets-table" class="divide-y divide-slate-800 text-slate-200"></tbody>
+            <tbody id="admin-orders-table" class="divide-y divide-slate-800 text-slate-200"></tbody>
           </table>
         </div>
       </div>
@@ -365,18 +366,16 @@
 
   <!-- Scripts -->
   <script>
-    // ========================================================
-    // SUPABASE JÁ CONFIGURADO COM AS SUAS CHAVES E TABELA
-    // ========================================================
     const SUPABASE_URL = 'https://dsmrlcmhjlqyllsevimj.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_CkokfX-NWJx0HdJfMworvg_rVZATKcL';
     const SUPABASE_TABLE = 'tickets';
 
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const STORAGE_KEY = 'iguassu_portal_tickets_v1';
+    const STORAGE_KEY = 'iguassu_portal_tickets_v3';
     const cart = {};
-    let lastGeneratedTickets = [];
+    let currentOrderId = null;
+    let currentOrderTickets = [];
 
     function getLocalTickets() {
       try {
@@ -390,7 +389,6 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
     }
 
-    // Troca de Abas
     function switchTab(tab) {
       const loja = document.getElementById('tab-loja');
       const admin = document.getElementById('tab-admin');
@@ -413,7 +411,6 @@
       }
     }
 
-    // Carrinho
     function addToCart(name, price, prefix) {
       if (!cart[name]) cart[name] = { qty: 0, price, prefix };
       cart[name].qty += 1;
@@ -429,6 +426,11 @@
 
     function formatBRL(value) {
       return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function generateOrderId() {
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `PED-${rand}`;
     }
 
     function generateUniqueCode(prefix) {
@@ -484,66 +486,112 @@
       alert('Chave PIX copiada: 34981025000135');
     }
 
-    async function finalizeOrderAndGenerateVouchers() {
+    async function finalizeOrderPending() {
       const entries = Object.entries(cart);
       if (entries.length === 0) {
         alert('Adicione pelo menos um ingresso antes de finalizar.');
         return;
       }
 
-      const clientName = document.getElementById('client-name').value.trim() || 'Não informado';
+      const clientName = document.getElementById('client-name').value.trim() || 'Parceiro não informado';
       const now = new Date().toLocaleString('pt-BR');
-      const grid = document.getElementById('vouchers-grid');
-      grid.innerHTML = '';
-      lastGeneratedTickets = [];
-
       const existingLocal = getLocalTickets();
-      let ticketIndex = 0;
+      currentOrderId = generateOrderId();
+      currentOrderTickets = [];
 
       entries.forEach(([name, item]) => {
         for (let i = 0; i < item.qty; i++) {
-          ticketIndex += 1;
           const code = generateUniqueCode(item.prefix);
           const ticket = {
+            order_id: currentOrderId,
             code,
             name,
             price: item.price,
             clientName,
             issuedAt: now,
-            status: 'ativo'
+            status: 'pendente'
           };
-          lastGeneratedTickets.push(ticket);
+          currentOrderTickets.push(ticket);
           existingLocal.unshift(ticket);
+        }
+      });
 
-          const isBalloon = item.prefix === 'IBT';
-          const logoFile = isBalloon ? 'iguassu-balloon.jpg' : 'dino-adventure.jpg';
-          const accentText = isBalloon ? 'text-amber-400' : 'text-emerald-400';
-          const accentBorder = isBalloon ? 'border-amber-500/40' : 'border-emerald-500/40';
-          const extraNote = isBalloon
-            ? 'Horário: 10h às 18h • Até 5 pessoas por vez no cesto.'
-            : 'Horário: 10h às 18h • Tirolesa exige ingresso do Vale dos Dinossauros.';
+      saveLocalTickets(existingLocal);
 
-          const card = document.createElement('div');
-          card.className = `voucher-card bg-slate-900 border ${accentBorder} rounded-2xl p-5 flex flex-col items-center text-center shadow-md`;
-          card.innerHTML = `
-            <img src="${logoFile}" alt="${name}" class="h-12 w-12 rounded-xl object-cover border border-slate-700 mb-2" />
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ingresso #${ticketIndex}</span>
-            <h4 class="text-lg font-bold ${accentText} mt-1">${name}</h4>
-            <p class="text-xs text-slate-400 mt-0.5">Visitante/Agência: ${clientName}</p>
-            <div id="qr-${code}" class="bg-white p-3 rounded-xl my-4"></div>
-            <div class="w-full bg-slate-800/80 border border-slate-700 rounded-lg py-2 px-3">
-              <p class="text-[11px] uppercase text-slate-400">Código Único</p>
-              <p class="font-mono text-base font-bold text-white tracking-wider">${code}</p>
-            </div>
-            <div class="w-full mt-3 pt-3 border-t border-slate-700/70 text-[11px] text-slate-400 space-y-1">
-              <p>Valor NET: <strong class="text-white">${formatBRL(item.price)}</strong> • Emissão: ${now}</p>
-              <p>${extraNote}</p>
-            </div>
-          `;
-          grid.appendChild(card);
+      try {
+        await supabaseClient.from(SUPABASE_TABLE).insert(currentOrderTickets);
+      } catch (err) {
+        console.warn('Aviso ao salvar no Supabase (mantido localmente):', err);
+      }
 
-          new QRCode(document.getElementById(`qr-${code}`), {
-            text: code,
+      renderVouchersView();
+      document.getElementById('main-shop').classList.add('hidden');
+      document.getElementById('vouchers-section').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderVouchersView() {
+      const grid = document.getElementById('vouchers-grid');
+      const badge = document.getElementById('order-status-badge');
+      const desc = document.getElementById('order-status-desc');
+      const orderIdLabel = document.getElementById('current-order-id-label');
+      const btnPrint = document.getElementById('btn-print-vouchers');
+      grid.innerHTML = '';
+      orderIdLabel.textContent = currentOrderId || '';
+
+      const allApproved = currentOrderTickets.length > 0 && currentOrderTickets.every((t) => t.status === 'ativo' || t.status === 'utilizado');
+
+      if (allApproved) {
+        badge.textContent = 'Pedido Aprovado • QR Codes Liberados';
+        badge.className = 'text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        desc.textContent = 'Pagamento confirmado! Todos os QR Codes deste pedido foram liberados abaixo.';
+        btnPrint.classList.remove('hidden');
+      } else {
+        badge.textContent = 'Aguardando Aprovação do Pedido';
+        badge.className = 'text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        desc.textContent = 'Faça o PIX (CNPJ: 34981025000135) e envie o comprovante no WhatsApp. Assim que o pedido for aprovado, clique em "Verificar Aprovação" para liberar todos os QR Codes.';
+        btnPrint.classList.add('hidden');
+      }
+
+      currentOrderTickets.forEach((t, idx) => {
+        const isBalloon = t.code.startsWith('IBT');
+        const logoFile = isBalloon ? 'iguassu-balloon.jpg' : 'dino-adventure.jpg';
+        const isPaid = t.status === 'ativo' || t.status === 'utilizado';
+        const accentText = isBalloon ? 'text-amber-400' : 'text-emerald-400';
+        const accentBorder = isPaid ? 'border-emerald-500/40' : 'border-amber-500/40';
+        const extraNote = isBalloon
+          ? 'Horário: 10h às 18h • Até 5 pessoas por vez no cesto.'
+          : 'Horário: 10h às 18h • Tirolesa exige ingresso do Vale dos Dinossauros.';
+
+        const card = document.createElement('div');
+        card.className = `voucher-card bg-slate-900 border ${accentBorder} rounded-2xl p-5 flex flex-col items-center text-center shadow-md`;
+
+        const qrBlock = isPaid
+          ? `<div id="qr-${t.code}" class="bg-white p-3 rounded-xl my-4"></div>`
+          : `<div class="my-4 w-full py-10 px-4 rounded-xl bg-slate-800/80 border border-dashed border-amber-500/50 text-amber-300 text-xs font-semibold">
+               🔒 QR Code bloqueado<br/><span class="text-slate-400 font-normal">Aguardando aprovação do pedido ${currentOrderId}</span>
+             </div>`;
+
+        card.innerHTML = `
+          <img src="${logoFile}" alt="${t.name}" class="h-12 w-12 rounded-xl object-cover border border-slate-700 mb-2" />
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">${currentOrderId} • Ingresso #${idx + 1}</span>
+          <h4 class="text-lg font-bold ${accentText} mt-1">${t.name}</h4>
+          <p class="text-xs text-slate-400 mt-0.5">Parceiro: ${t.clientName}</p>
+          ${qrBlock}
+          <div class="w-full bg-slate-800/80 border border-slate-700 rounded-lg py-2 px-3">
+            <p class="text-[11px] uppercase text-slate-400">Código Individual</p>
+            <p class="font-mono text-base font-bold text-white tracking-wider">${t.code}</p>
+          </div>
+          <div class="w-full mt-3 pt-3 border-t border-slate-700/70 text-[11px] text-slate-400 space-y-1">
+            <p>Valor NET: <strong class="text-white">${formatBRL(t.price)}</strong> • Emissão: ${t.issuedAt}</p>
+            <p>${extraNote}</p>
+          </div>
+        `;
+        grid.appendChild(card);
+
+        if (isPaid) {
+          new QRCode(document.getElementById(`qr-${t.code}`), {
+            text: t.code,
             width: 148,
             height: 148,
             colorDark: '#0b1220',
@@ -552,40 +600,47 @@
           });
         }
       });
+    }
 
-      saveLocalTickets(existingLocal);
-
+    async function refreshCurrentVouchersStatus() {
+      const localTickets = getLocalTickets();
+      let remoteTickets = [];
       try {
-        await supabaseClient.from(SUPABASE_TABLE).insert(lastGeneratedTickets);
+        const { data } = await supabaseClient.from(SUPABASE_TABLE).select('*').eq('order_id', currentOrderId);
+        if (data) remoteTickets = data;
       } catch (err) {
-        console.warn('Aviso ao salvar no Supabase (mantido localmente):', err);
+        console.warn('Erro ao consultar Supabase:', err);
       }
 
-      document.getElementById('main-shop').classList.add('hidden');
-      document.getElementById('vouchers-section').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      currentOrderTickets = currentOrderTickets.map((t) => {
+        const r = remoteTickets.find((x) => x.code === t.code);
+        if (r) return { ...t, status: r.status };
+        const l = localTickets.find((x) => x.code === t.code);
+        if (l) return { ...t, status: l.status };
+        return t;
+      });
+
+      renderVouchersView();
     }
 
     function sendOrderWhatsApp() {
-      if (lastGeneratedTickets.length === 0) return;
+      if (currentOrderTickets.length === 0) return;
 
-      let total = 0;
-      const client = lastGeneratedTickets[0].clientName;
-      let msg = `Olá! Pedido emitido no Portal de Parceiros:%0A`;
-      msg += `Visitante/Agência: ${encodeURIComponent(client)}%0A%0A`;
-
-      lastGeneratedTickets.forEach((t) => {
-        total += t.price;
-        msg += `• ${t.name} (${formatBRL(t.price)})%0A  Código: *${t.code}*%0A`;
-      });
-
-      msg += `%0ATotal NET: *${formatBRL(total)}*%0AEstou enviando o comprovante PIX (CNPJ: 34981025000135).`;
+      const total = currentOrderTickets.reduce((acc, t) => acc + t.price, 0);
+      const client = currentOrderTickets[0].clientName;
+      let msg = `Olá! Novo pedido aguardando aprovação no Portal de Parceiros:%0A`;
+      msg += `*Pedido:* ${currentOrderId}%0A`;
+      msg += `*Parceiro:* ${encodeURIComponent(client)}%0A`;
+      msg += `*Quantidade:* ${currentOrderTickets.length} ingresso(s)%0A`;
+      msg += `*Total NET:* *${formatBRL(total)}*%0A%0A`;
+      msg += `Estou enviando o comprovante PIX (CNPJ: 34981025000135) para liberação do pedido.`;
       window.open(`https://wa.me/5545998588584?text=${msg}`, '_blank');
     }
 
     function newOrder() {
       Object.keys(cart).forEach((k) => delete cart[k]);
-      lastGeneratedTickets = [];
+      currentOrderId = null;
+      currentOrderTickets = [];
       document.getElementById('client-name').value = '';
       renderCart();
       document.getElementById('vouchers-section').classList.add('hidden');
@@ -593,7 +648,7 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Login / Admin / Validador
+    // Admin / Aprovação por Pedido
     async function loginAdmin() {
       const email = document.getElementById('admin-email').value.trim();
       const pass = document.getElementById('admin-pass').value;
@@ -624,6 +679,29 @@
       renderAdminDashboard();
     }
 
+    async function approveWholeOrder(orderId) {
+      const local = getLocalTickets();
+      const updated = local.map((t) => {
+        if ((t.order_id || t.code) === orderId && t.status === 'pendente') {
+          return { ...t, status: 'ativo' };
+        }
+        return t;
+      });
+      saveLocalTickets(updated);
+
+      try {
+        await supabaseClient
+          .from(SUPABASE_TABLE)
+          .update({ status: 'ativo' })
+          .eq('order_id', orderId)
+          .eq('status', 'pendente');
+      } catch (err) {
+        console.warn('Erro ao aprovar pedido no Supabase:', err);
+      }
+
+      renderAdminDashboard();
+    }
+
     async function renderAdminDashboard() {
       let tickets = getLocalTickets();
 
@@ -634,33 +712,70 @@
         console.warn('Erro ao buscar no Supabase:', err);
       }
 
-      const total = tickets.length;
-      const used = tickets.filter((t) => t.status === 'utilizado').length;
-      const revenue = tickets.reduce((acc, t) => acc + Number(t.price || 0), 0);
+      // Agrupar ingressos por order_id (um registro por pedido)
+      const ordersMap = {};
+      tickets.forEach((t) => {
+        const oid = t.order_id || t.code;
+        if (!ordersMap[oid]) {
+          ordersMap[oid] = {
+            orderId: oid,
+            clientName: t.clientName || '-',
+            issuedAt: t.issuedAt || '-',
+            total: 0,
+            items: [],
+            hasPending: false,
+            allUsed: true
+          };
+        }
+        ordersMap[oid].total += Number(t.price || 0);
+        ordersMap[oid].items.push(t);
+        if (t.status === 'pendente') ordersMap[oid].hasPending = true;
+        if (t.status !== 'utilizado') ordersMap[oid].allUsed = false;
+      });
 
-      document.getElementById('stat-total-tickets').textContent = total;
-      document.getElementById('stat-used-tickets').textContent = used;
+      const orders = Object.values(ordersMap);
+      const pendingOrders = orders.filter((o) => o.hasPending).length;
+      const approvedOrders = orders.filter((o) => !o.hasPending);
+      const revenue = approvedOrders.reduce((acc, o) => acc + o.total, 0);
+
+      document.getElementById('stat-pending-orders').textContent = pendingOrders;
+      document.getElementById('stat-approved-orders').textContent = approvedOrders.length;
       document.getElementById('stat-total-revenue').textContent = formatBRL(revenue);
 
-      const tbody = document.getElementById('admin-tickets-table');
-      if (tickets.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">Nenhum ingresso emitido ainda.</td></tr>`;
+      const tbody = document.getElementById('admin-orders-table');
+      if (orders.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">Nenhum pedido registrado ainda.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = tickets.map((t) => {
-        const isUsed = t.status === 'utilizado';
-        const badge = isUsed
-          ? `<span class="px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 text-xs">Utilizado</span>`
-          : `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold">Ativo</span>`;
+      tbody.innerHTML = orders.map((o) => {
+        const summary = {};
+        o.items.forEach((i) => {
+          summary[i.name] = (summary[i.name] || 0) + 1;
+        });
+        const itemsText = Object.entries(summary).map(([n, q]) => `${q}x ${n}`).join(', ');
+
+        let badge = '';
+        let action = '';
+        if (o.hasPending) {
+          badge = `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold">Aguardando PIX</span>`;
+          action = `<button onclick="approveWholeOrder('${o.orderId}')" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">Aprovar Pedido</button>`;
+        } else if (o.allUsed) {
+          badge = `<span class="px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 text-xs">Concluído</span>`;
+          action = `<span class="text-xs text-slate-500">Todos utilizados</span>`;
+        } else {
+          badge = `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold">Aprovado</span>`;
+          action = `<span class="text-xs text-emerald-400">QR Codes Liberados</span>`;
+        }
+
         return `
           <tr>
-            <td class="py-2.5 pr-4 font-mono font-bold text-white">${t.code}</td>
-            <td class="py-2.5 pr-4">${t.name}</td>
-            <td class="py-2.5 pr-4 text-slate-400">${t.clientName || '-'}</td>
-            <td class="py-2.5 pr-4">${formatBRL(Number(t.price || 0))}</td>
-            <td class="py-2.5 pr-4 text-xs text-slate-400">${t.issuedAt || '-'}</td>
-            <td class="py-2.5">${badge}</td>
+            <td class="py-3 pr-4 font-mono font-bold text-amber-400">${o.orderId}</td>
+            <td class="py-3 pr-4">${o.clientName}</td>
+            <td class="py-3 pr-4 text-xs text-slate-300">${itemsText}</td>
+            <td class="py-3 pr-4 font-bold text-white">${formatBRL(o.total)}</td>
+            <td class="py-3 pr-4">${badge}</td>
+            <td class="py-3">${action}</td>
           </tr>
         `;
       }).join('');
@@ -683,6 +798,12 @@
       if (!found) {
         resEl.textContent = `Código ${code} não encontrado.`;
         resEl.classList.add('bg-rose-500/20', 'text-rose-300');
+        return;
+      }
+
+      if (found.status === 'pendente') {
+        resEl.textContent = `⛔ BLOQUEADO: O pedido ${found.order_id || ''} deste ingresso ainda NÃO foi aprovado.`;
+        resEl.classList.add('bg-amber-500/20', 'text-amber-300');
         return;
       }
 
