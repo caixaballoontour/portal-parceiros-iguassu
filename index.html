@@ -85,7 +85,7 @@
       const [session, setSession] = useState(null);
       const [profile, setProfile] = useState(null);
       const [authError, setAuthError] = useState("");
-      const [authMode, setAuthMode] = useState("login"); // login | register | registered
+      const [authMode, setAuthMode] = useState("login");
 
       const [email, setEmail] = useState("");
       const [password, setPassword] = useState("");
@@ -214,6 +214,8 @@
         await supabase.auth.signOut();
         setCart([]);
         setLastOrder(null);
+        setScanResult(null);
+        setScanInput("");
       };
 
       const cartTotal = useMemo(
@@ -320,6 +322,7 @@
         setScanResult((prev) =>
           prev && prev.code === code ? { ...prev, status: "JÁ UTILIZADO" } : prev
         );
+        if (session) loadUserData(session.user.id);
       };
 
       if (loading) {
@@ -330,7 +333,6 @@
         );
       }
 
-      // NÃO LOGADO -> APENAS LOGIN / CADASTRO
       if (!session || !profile) {
         return (
           <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#14281d] via-[#1c3828] to-stone-900">
@@ -491,7 +493,6 @@
         );
       }
 
-      // PARCEIRO PENDENTE OU BLOQUEADO
       if (profile.role === "partner" && profile.status !== "Aprovado") {
         return (
           <div className="min-h-screen flex items-center justify-center p-4 bg-stone-100">
@@ -520,7 +521,6 @@
         );
       }
 
-      // ÁREA DO ADMINISTRADOR (SOMENTE ROLE === 'admin')
       if (profile.role === "admin") {
         const totalRevenue = orders.reduce((acc, o) => acc + Number(o.total || 0), 0);
         return (
@@ -547,11 +547,12 @@
                 </div>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {[
                   { id: "dashboard", label: "Parceiros" },
                   { id: "orders", label: "Todos os Pedidos" },
                   { id: "pricing", label: "Preços NET" },
+                  { id: "validator", label: "Validar QR Code" },
                 ].map((tab) => (
                   <button
                     key={tab.id}
@@ -667,12 +668,56 @@
                   ))}
                 </div>
               )}
+
+              {adminTab === "validator" && (
+                <div className="max-w-md bg-white rounded-2xl border p-6 shadow-sm space-y-4">
+                  <h2 className="text-lg font-bold text-[#14281d]">Validador QR Code</h2>
+                  <div className="flex gap-2">
+                    <input
+                      placeholder="Ex: IBT-2026-12345"
+                      value={scanInput}
+                      onChange={(e) => setScanInput(e.target.value)}
+                      className="flex-1 px-3 py-2 border rounded-lg text-sm uppercase"
+                    />
+                    <button
+                      onClick={validateTicket}
+                      className="px-4 py-2 rounded-lg bg-amber-500 text-[#14281d] font-bold text-sm"
+                    >
+                      Validar
+                    </button>
+                  </div>
+                  {scanResult && (
+                    <div
+                      className={`p-4 rounded-xl text-center space-y-2 border ${
+                        scanResult.status === "VÁLIDO"
+                          ? "bg-emerald-50 border-emerald-300"
+                          : "bg-red-50 border-red-300"
+                      }`}
+                    >
+                      <div className="font-black text-lg">{scanResult.status}</div>
+                      <div className="font-mono text-xs">{scanResult.code}</div>
+                      {scanResult.product_name && (
+                        <div className="text-xs font-semibold">
+                          {scanResult.attraction} — {scanResult.product_name}
+                        </div>
+                      )}
+                      {scanResult.status === "VÁLIDO" && (
+                        <button
+                          onClick={() => redeemTicket(scanResult.code)}
+                          className="w-full py-2 rounded-lg bg-emerald-600 text-white font-bold text-sm mt-2"
+                        >
+                          Confirmar Utilização (Dar Baixa)
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </main>
           </div>
         );
       }
 
-      // ÁREA DO OPERADOR QR (SOMENTE ROLE === 'operator')
       if (profile.role === "operator") {
         return (
           <div className="min-h-screen bg-stone-50 p-5">
@@ -723,7 +768,6 @@
         );
       }
 
-      // ÁREA DO PARCEIRO APROVADO
       return (
         <div className="min-h-screen flex flex-col md:flex-row">
           <aside className="no-print bg-[#14281d] text-white w-full md:w-64 p-5 flex flex-col gap-6">
