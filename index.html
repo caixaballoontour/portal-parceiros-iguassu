@@ -44,10 +44,16 @@
 
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
 
-    <!-- Status de Conexão -->
-    <div id="status-bar" class="text-xs flex items-center gap-2 text-emerald-400">
-      <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
-      <span id="status-text">Conectado ao Supabase • Aprovação por Pedido</span>
+    <!-- Barra de Status -->
+    <div id="status-bar" class="text-xs flex flex-wrap items-center justify-between gap-2 text-emerald-400">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+        <span>Conectado ao Supabase • Aprovação por Pedido</span>
+      </div>
+      <div id="session-info" class="text-slate-300 hidden">
+        Logado como: <strong id="session-email" class="text-amber-400"></strong>
+        <button onclick="logoutUser()" class="ml-2 underline text-slate-400 hover:text-white">Sair</button>
+      </div>
     </div>
 
     <!-- ABA 1: TARIFÁRIO & COMPRA -->
@@ -66,26 +72,26 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
             <div class="w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center mb-2">1</div>
-            <h3 class="font-bold text-white text-sm mb-1">Escolha os ingressos</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">Informe o nome da sua agência/guia, selecione a quantidade de ingressos desejados abaixo e confira o valor total NET.</p>
+            <h3 class="font-bold text-white text-sm mb-1">Cadastre-se e entre</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">Acesse a aba <span class="text-amber-300 font-semibold">Área do Parceiro</span> para criar sua conta de guia/agência ou fazer login.</p>
           </div>
 
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
             <div class="w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center mb-2">2</div>
-            <h3 class="font-bold text-white text-sm mb-1">Faça o PIX e finalize</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">Copie a chave PIX (CNPJ: <span class="text-slate-200 font-semibold">34981025000135</span>), realize o pagamento e clique em <span class="text-amber-300 font-semibold">Registrar Pedido e Enviar Comprovante</span>.</p>
+            <h3 class="font-bold text-white text-sm mb-1">Escolha os ingressos</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">Selecione a quantidade de ingressos abaixo, confira o total NET e faça o PIX (CNPJ: <span class="text-slate-200 font-semibold">34981025000135</span>).</p>
           </div>
 
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
             <div class="w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center mb-2">3</div>
-            <h3 class="font-bold text-white text-sm mb-1">Aguarde a aprovação</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">Mande o comprovante no WhatsApp que abrirá automaticamente. Nosso operador aprova o pedido inteiro em poucos minutos.</p>
+            <h3 class="font-bold text-white text-sm mb-1">Envie o comprovante</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">Clique em <span class="text-amber-300 font-semibold">Registrar Pedido e Enviar Comprovante</span> e mande no WhatsApp para nosso operador aprovar.</p>
           </div>
 
           <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
             <div class="w-7 h-7 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-center mb-2">4</div>
             <h3 class="font-bold text-white text-sm mb-1">Pegue seus QR Codes</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">Após aprovado, acesse a aba <span class="text-emerald-400 font-semibold">Área do Parceiro</span>. Cada ingresso terá seu QR Code único liberado para entrada.</p>
+            <p class="text-xs text-slate-400 leading-relaxed">Após aprovado, volte em <span class="text-emerald-400 font-semibold">Área do Parceiro</span>. Cada ingresso terá seu QR Code único liberado.</p>
           </div>
         </div>
       </div>
@@ -153,7 +159,7 @@
           </div>
 
           <div>
-            <label class="block text-xs text-slate-400 mb-1">E-mail ou WhatsApp (para localizar seu pedido) *</label>
+            <label class="block text-xs text-slate-400 mb-1">E-mail ou WhatsApp *</label>
             <input type="text" id="partner-contact" placeholder="Ex: guia@email.com ou (45) 99999-9999" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
           </div>
 
@@ -184,22 +190,49 @@
       </div>
     </section>
 
-    <!-- ABA 2: ÁREA DO PARCEIRO -->
+    <!-- ABA 2: ÁREA DO PARCEIRO (CADASTRO / LOGIN + MEUS PEDIDOS) -->
     <section id="view-parceiro" class="hidden space-y-5">
-      <div class="card p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+
+      <!-- Tela de Login / Cadastro (aparece quando deslogado) -->
+      <div id="partner-auth-box" class="card p-6 max-w-md mx-auto space-y-4">
+        <div class="flex gap-2 bg-slate-900 p-1 rounded-lg">
+          <button onclick="setAuthMode('login')" id="auth-btn-login" class="flex-1 py-2 rounded-md text-xs font-bold bg-amber-500 text-slate-950">Entrar</button>
+          <button onclick="setAuthMode('signup')" id="auth-btn-signup" class="flex-1 py-2 rounded-md text-xs font-bold text-slate-300">Criar Conta (Cadastro)</button>
+        </div>
+
+        <h2 id="auth-title" class="text-lg font-bold text-white text-center">Acessar Área do Parceiro</h2>
+
+        <div id="auth-name-wrap" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1">Nome do Guia / Agência</label>
+          <input type="text" id="auth-name" placeholder="Ex: Silva Tour" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+        </div>
+
         <div>
-          <h2 class="text-xl font-bold text-white">Área do Parceiro — Meus Pedidos e QR Codes</h2>
-          <p class="text-xs text-slate-400 mt-1">Digite o nome da sua agência/guia ou e-mail usado na compra para visualizar seus pedidos.</p>
+          <label class="block text-xs text-slate-400 mb-1">E-mail</label>
+          <input type="email" id="auth-email" placeholder="seu@email.com" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
         </div>
-        <div class="flex w-full sm:w-auto gap-2">
-          <input type="text" id="partner-search" placeholder="Nome ou e-mail..." class="flex-1 sm:w-64 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
-          <button onclick="loadPartnerOrders()" class="px-4 py-2 rounded-lg btn-primary text-sm">Buscar</button>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Senha</label>
+          <input type="password" id="auth-password" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
         </div>
+
+        <button onclick="handleAuthSubmit()" id="auth-submit-btn" class="w-full py-2.5 rounded-lg btn-primary text-sm">Entrar</button>
+        <p id="auth-msg" class="text-xs text-center hidden"></p>
       </div>
 
-      <div id="partner-orders-list" class="space-y-4">
-        <div class="card p-8 text-center text-slate-400 text-sm">
-          Informe seu nome ou e-mail acima e clique em <strong>Buscar</strong> para ver seus ingressos.
+      <!-- Painel do Parceiro Logado -->
+      <div id="partner-logged-box" class="hidden space-y-5">
+        <div class="card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-bold text-white">Meus Pedidos e Ingressos</h2>
+            <p class="text-xs text-slate-400 mt-1">Os QR Codes individuais aparecem automaticamente após a aprovação do pagamento.</p>
+          </div>
+          <button onclick="loadMyOrders()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Atualizar Meus Pedidos</button>
+        </div>
+
+        <div id="partner-orders-list" class="space-y-4">
+          <div class="card p-6 text-center text-slate-400 text-sm">Carregando seus pedidos...</div>
         </div>
       </div>
     </section>
@@ -276,7 +309,7 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const PRICES = { balloon: 25, dino: 40 };
-    const state = { qty: { balloon: 0, dino: 0 } };
+    const state = { qty: { balloon: 0, dino: 0 }, user: null, authMode: "login" };
 
     function formatBRL(v) {
       return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -287,7 +320,101 @@
         document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
         document.getElementById(`tab-${t}`).classList.toggle("tab-active", t === tab);
       });
+      if (tab === "parceiro") checkPartnerView();
       if (tab === "admin") loadAdminOrders();
+    }
+
+    function setAuthMode(mode) {
+      state.authMode = mode;
+      const isSignup = mode === "signup";
+      document.getElementById("auth-name-wrap").classList.toggle("hidden", !isSignup);
+      document.getElementById("auth-title").textContent = isSignup ? "Criar Conta de Parceiro" : "Acessar Área do Parceiro";
+      document.getElementById("auth-submit-btn").textContent = isSignup ? "Cadastrar" : "Entrar";
+      document.getElementById("auth-btn-login").className = `flex-1 py-2 rounded-md text-xs font-bold ${!isSignup ? "bg-amber-500 text-slate-950" : "text-slate-300"}`;
+      document.getElementById("auth-btn-signup").className = `flex-1 py-2 rounded-md text-xs font-bold ${isSignup ? "bg-amber-500 text-slate-950" : "text-slate-300"}`;
+      document.getElementById("auth-msg").classList.add("hidden");
+    }
+
+    async function handleAuthSubmit() {
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const name = document.getElementById("auth-name").value.trim();
+      const msg = document.getElementById("auth-msg");
+
+      if (!email || !password) {
+        msg.className = "text-xs text-center text-red-400";
+        msg.textContent = "Preencha e-mail e senha.";
+        msg.classList.remove("hidden");
+        return;
+      }
+
+      msg.classList.add("hidden");
+      try {
+        if (state.authMode === "signup") {
+          const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: name || email } }
+          });
+          if (error) throw error;
+          if (data.user) {
+            await sb.from("profiles").upsert({
+              id: data.user.id,
+              email: email,
+              full_name: name || email,
+              role: "partner"
+            });
+          }
+          msg.className = "text-xs text-center text-emerald-400";
+          msg.textContent = "Cadastro realizado! Se solicitado, confirme seu e-mail ou clique em Entrar.";
+          msg.classList.remove("hidden");
+          if (data.session) {
+            state.user = data.session.user;
+            syncSessionUI();
+            checkPartnerView();
+          }
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          state.user = data.user;
+          syncSessionUI();
+          checkPartnerView();
+        }
+      } catch (err) {
+        msg.className = "text-xs text-center text-red-400";
+        msg.textContent = err.message;
+        msg.classList.remove("hidden");
+      }
+    }
+
+    async function logoutUser() {
+      await sb.auth.signOut();
+      state.user = null;
+      syncSessionUI();
+      checkPartnerView();
+    }
+
+    function syncSessionUI() {
+      const info = document.getElementById("session-info");
+      if (state.user) {
+        info.classList.remove("hidden");
+        document.getElementById("session-email").textContent = state.user.email;
+        if (!document.getElementById("partner-contact").value) {
+          document.getElementById("partner-contact").value = state.user.email;
+        }
+        if (!document.getElementById("partner-name").value && state.user.user_metadata?.full_name) {
+          document.getElementById("partner-name").value = state.user.user_metadata.full_name;
+        }
+      } else {
+        info.classList.add("hidden");
+      }
+    }
+
+    function checkPartnerView() {
+      const logged = Boolean(state.user);
+      document.getElementById("partner-auth-box").classList.toggle("hidden", logged);
+      document.getElementById("partner-logged-box").classList.toggle("hidden", !logged);
+      if (logged) loadMyOrders();
     }
 
     function updateQty(item, delta) {
@@ -318,7 +445,7 @@
       const feedback = document.getElementById("order-feedback");
 
       if (!partnerName || !partnerContact) {
-        alert("Preencha o nome do guia/agência e seu contato (e-mail ou WhatsApp).");
+        alert("Preencha o nome do guia/agência e seu e-mail ou WhatsApp.");
         return;
       }
       if (count === 0) {
@@ -337,12 +464,15 @@
       ].filter(Boolean).join(", ");
 
       try {
-        const { error: orderErr } = await sb.from("orders").insert({
+        const payload = {
           id: orderId,
           partner_name: `${partnerName} (${partnerContact})`,
           total: total,
           status: "Aguardando PIX"
-        });
+        };
+        if (state.user) payload.user_id = state.user.id;
+
+        const { error: orderErr } = await sb.from("orders").insert(payload);
         if (orderErr) throw orderErr;
 
         const ticketRows = [];
@@ -370,8 +500,6 @@
         feedback.textContent = `Pedido ${orderId} registrado! Envie o comprovante no WhatsApp.`;
         feedback.classList.remove("hidden");
 
-        document.getElementById("partner-search").value = partnerName;
-
         const msg = encodeURIComponent(
           `Olá! Novo pedido aguardando aprovação no Portal de Parceiros:\n` +
           `Pedido: ${orderId}\n` +
@@ -398,29 +526,25 @@
       }
     }
 
-    async function loadPartnerOrders() {
-      const term = document.getElementById("partner-search").value.trim().toLowerCase();
+    async function loadMyOrders() {
       const container = document.getElementById("partner-orders-list");
-      if (!term) {
-        alert("Digite seu nome ou e-mail para buscar.");
-        return;
-      }
+      container.innerHTML = `<div class="card p-6 text-center text-slate-400 text-sm">Carregando seus pedidos...</div>`;
 
-      container.innerHTML = `<div class="card p-6 text-center text-slate-400 text-sm">Buscando pedidos...</div>`;
-
-      const { data: orders, error } = await sb
-        .from("orders")
-        .select("*")
-        .order("id", { ascending: false });
-
+      const { data: orders, error } = await sb.from("orders").select("*").order("id", { ascending: false });
       if (error) {
-        container.innerHTML = `<div class="card p-6 text-center text-red-400 text-sm">Erro ao carregar pedidos: ${error.message}</div>`;
+        container.innerHTML = `<div class="card p-6 text-center text-red-400 text-sm">Erro: ${error.message}</div>`;
         return;
       }
 
-      const filtered = (orders || []).filter(o => (o.partner_name || "").toLowerCase().includes(term));
+      const myEmail = (state.user?.email || "").toLowerCase();
+      const myId = state.user?.id;
+      const filtered = (orders || []).filter(o =>
+        (myId && o.user_id === myId) ||
+        (myEmail && (o.partner_name || "").toLowerCase().includes(myEmail))
+      );
+
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="card p-6 text-center text-slate-400 text-sm">Nenhum pedido encontrado para "${term}".</div>`;
+        container.innerHTML = `<div class="card p-6 text-center text-slate-400 text-sm">Você ainda não possui pedidos registrados nesta conta.</div>`;
         return;
       }
 
@@ -447,7 +571,7 @@
               </span>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4" id="qr-grid-${order.id}">
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             ${approved
               ? orderTickets.map(t => `
                   <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col items-center text-center gap-2">
@@ -478,11 +602,7 @@
       const tbody = document.getElementById("admin-orders-body");
       tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Carregando...</td></tr>`;
 
-      const { data: orders, error } = await sb
-        .from("orders")
-        .select("*")
-        .order("id", { ascending: false });
-
+      const { data: orders, error } = await sb.from("orders").select("*").order("id", { ascending: false });
       if (error) {
         tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-red-400 text-xs">Erro: ${error.message}</td></tr>`;
         return;
@@ -496,12 +616,8 @@
 
       tbody.innerHTML = (orders || []).map(o => {
         const isApproved = o.status === "Aprovado";
-        if (isApproved) {
-          approvedCount++;
-          revenue += Number(o.total || 0);
-        } else {
-          pendingCount++;
-        }
+        if (isApproved) { approvedCount++; revenue += Number(o.total || 0); }
+        else { pendingCount++; }
 
         const oTickets = (tickets || []).filter(t => t.order_id === o.id);
         const counts = {};
@@ -539,10 +655,8 @@
 
     async function approveOrder(orderId) {
       if (!confirm(`Confirmar aprovação do pedido ${orderId} e liberar todos os QR Codes?`)) return;
-
       const { error: err1 } = await sb.from("orders").update({ status: "Aprovado" }).eq("id", orderId);
       if (err1) { alert("Erro ao aprovar pedido: " + err1.message); return; }
-
       await sb.from("tickets").update({ status: "Liberado" }).eq("order_id", orderId);
       loadAdminOrders();
     }
@@ -577,7 +691,14 @@
       document.getElementById("checkin-code").value = "";
     }
 
-    switchTab("tarifario");
+    (async () => {
+      const { data } = await sb.auth.getSession();
+      if (data?.session?.user) {
+        state.user = data.session.user;
+        syncSessionUI();
+      }
+      switchTab("tarifario");
+    })();
   </script>
 </body>
 </html>
