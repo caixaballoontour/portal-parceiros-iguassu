@@ -26,7 +26,8 @@
   <style>
     @media print {
       body { background: #ffffff !important; color: #000000 !important; }
-      header, footer, #tab-loja, #tab-admin, #avisos-section, .no-print { display: none !important; }
+      header, footer, #main-shop, #tab-parceiro, #tab-admin, #avisos-section, .no-print { display: none !important; }
+      #tab-loja { display: block !important; }
       #vouchers-section { display: block !important; margin: 0 !important; padding: 0 !important; border: none !important; box-shadow: none !important; }
       .voucher-card { break-inside: avoid; border: 1px solid #cbd5e1 !important; background: #ffffff !important; color: #0f172a !important; }
     }
@@ -52,6 +53,9 @@
         <button onclick="switchTab('loja')" id="btn-tab-loja" class="px-3.5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold transition cursor-pointer">
           Tarifário &amp; Compra
         </button>
+        <button onclick="switchTab('parceiro')" id="btn-tab-parceiro" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition cursor-pointer">
+          Área do Parceiro
+        </button>
         <button onclick="switchTab('admin')" id="btn-tab-admin" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition cursor-pointer">
           Operador / Admin
         </button>
@@ -73,9 +77,12 @@
             <h2 class="text-2xl md:text-3xl font-bold text-white">Tarifário Oficial de Parceiros (NET)</h2>
             <p class="text-slate-400 mt-1">Valores únicos exclusivos para agências, hotéis, motoristas e guias credenciados.</p>
           </div>
-          <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-semibold">
-            ● Operação Ativa • Todos os dias, 10h às 18h
-          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="logged-partner-pill" class="hidden px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-xs font-semibold"></span>
+            <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-xs font-semibold">
+              ● Operação Ativa • Todos os dias, 10h às 18h
+            </span>
+          </div>
         </div>
 
         <!-- Grid Principal: Atrações + Carrinho -->
@@ -170,6 +177,10 @@
             <div class="mt-4">
               <label for="client-name" class="block text-xs text-slate-400 mb-1">Nome do Parceiro / Agência</label>
               <input id="client-name" type="text" placeholder="Ex.: Agência Cataratas / João" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+              <p id="partner-link-hint" class="text-[11px] text-slate-400 mt-1.5">
+                Quer salvar seus pedidos na sua conta?
+                <button type="button" onclick="switchTab('parceiro')" class="text-amber-400 underline hover:text-amber-300 cursor-pointer">Entrar / Cadastrar na Área do Parceiro</button>
+              </p>
             </div>
 
             <div class="mt-5 pt-4 border-t border-slate-700 flex items-center justify-between">
@@ -218,6 +229,9 @@
             </button>
             <button id="btn-print-vouchers" onclick="window.print()" class="hidden px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-sm font-medium cursor-pointer">
               Imprimir / Salvar PDF
+            </button>
+            <button onclick="switchTab('parceiro')" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-sm font-medium cursor-pointer">
+              Meus Pedidos
             </button>
             <button onclick="newOrder()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-medium cursor-pointer">
               + Novo Pedido
@@ -270,7 +284,106 @@
       </section>
     </div>
 
-    <!-- ABA 2: OPERADOR / ADMIN -->
+    <!-- ABA 2: ÁREA DO PARCEIRO (CADASTRO, LOGIN E MEUS PEDIDOS) -->
+    <div id="tab-parceiro" class="hidden space-y-6">
+      
+      <!-- Box Login / Cadastro -->
+      <div id="partner-auth-box" class="max-w-md mx-auto bg-cardBg border border-slate-700 rounded-2xl p-6 shadow-xl">
+        <div class="flex gap-2 mb-5 bg-slate-900 p-1 rounded-xl border border-slate-800">
+          <button type="button" onclick="togglePartnerAuthMode('login')" id="btn-auth-mode-login" class="flex-1 py-2 rounded-lg text-sm font-bold bg-amber-500 text-slate-950 transition cursor-pointer">
+            Entrar
+          </button>
+          <button type="button" onclick="togglePartnerAuthMode('signup')" id="btn-auth-mode-signup" class="flex-1 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition cursor-pointer">
+            Criar Conta
+          </button>
+        </div>
+
+        <h2 id="partner-auth-title" class="text-xl font-bold text-white mb-1">Acesso do Parceiro (Guia / Agência)</h2>
+        <p id="partner-auth-subtitle" class="text-xs text-slate-400 mb-4">Entre para acompanhar seus pedidos, pagamentos e acessar os QR Codes emitidos.</p>
+
+        <div class="space-y-3">
+          <div id="partner-name-group" class="hidden">
+            <label class="block text-xs text-slate-400 mb-1">Nome do Guia ou Agência</label>
+            <input id="partner-name" type="text" placeholder="Ex.: Agência Cataratas / João Guia" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">E-mail</label>
+            <input id="partner-email" type="email" placeholder="contato@suaagencia.com" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Senha</label>
+            <input id="partner-pass" type="password" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+          </div>
+
+          <button id="btn-partner-submit" onclick="submitPartnerAuth()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer">
+            Entrar na Minha Área
+          </button>
+          <p id="partner-auth-error" class="text-xs text-rose-400 hidden"></p>
+          <p id="partner-auth-success" class="text-xs text-emerald-400 hidden"></p>
+        </div>
+      </div>
+
+      <!-- Painel do Parceiro Logado -->
+      <div id="partner-dashboard" class="hidden space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-white">Meus Pedidos &amp; Ingressos</h2>
+            <p class="text-xs text-amber-300 mt-0.5">
+              Parceiro: <strong id="partner-display-name" class="text-white"></strong> • <span id="partner-display-email" class="text-slate-400"></span>
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="switchTab('loja')" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer">
+              + Nova Compra
+            </button>
+            <button onclick="logoutPartner()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200 cursor-pointer">
+              Sair da Conta
+            </button>
+          </div>
+        </div>
+
+        <!-- Resumo do Parceiro -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
+            <p class="text-xs text-slate-400 uppercase font-medium">Aguardando Pagamento</p>
+            <p id="partner-stat-pending" class="text-3xl font-extrabold text-amber-400 mt-1">0</p>
+          </div>
+          <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
+            <p class="text-xs text-slate-400 uppercase font-medium">Pedidos Aprovados</p>
+            <p id="partner-stat-approved" class="text-3xl font-extrabold text-emerald-400 mt-1">0</p>
+          </div>
+          <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-5">
+            <p class="text-xs text-slate-400 uppercase font-medium">Ingressos Comprados</p>
+            <p id="partner-stat-tickets" class="text-3xl font-extrabold text-white mt-1">0</p>
+          </div>
+        </div>
+
+        <!-- Lista de Pedidos do Parceiro -->
+        <div class="bg-cardBg border border-slate-700/80 rounded-2xl p-6 overflow-x-auto">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="text-lg font-bold text-white">Histórico de Pedidos</h3>
+            <button onclick="renderPartnerDashboard()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">
+              Atualizar Pedidos
+            </button>
+          </div>
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-700 text-slate-400 text-xs uppercase">
+                <th class="py-2 pr-4">Pedido</th>
+                <th class="py-2 pr-4">Data</th>
+                <th class="py-2 pr-4">Ingressos</th>
+                <th class="py-2 pr-4">Total NET</th>
+                <th class="py-2 pr-4">Status</th>
+                <th class="py-2">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="partner-orders-table" class="divide-y divide-slate-800 text-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 3: OPERADOR / ADMIN -->
     <div id="tab-admin" class="hidden space-y-6">
       <div id="admin-login-box" class="max-w-md mx-auto bg-cardBg border border-slate-700 rounded-2xl p-6 shadow-xl">
         <h2 class="text-xl font-bold text-white mb-1">Acesso Operador / Admin</h2>
@@ -373,9 +486,50 @@
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const STORAGE_KEY = 'iguassu_portal_tickets_v3';
+    const PARTNER_STORAGE_KEY = 'iguassu_partner_session_v1';
     const cart = {};
     let currentOrderId = null;
     let currentOrderTickets = [];
+    let partnerAuthMode = 'login';
+    let currentPartner = loadSavedPartner();
+
+    function loadSavedPartner() {
+      try {
+        return JSON.parse(localStorage.getItem(PARTNER_STORAGE_KEY) || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    function savePartnerSession(partner) {
+      currentPartner = partner;
+      if (partner) {
+        localStorage.setItem(PARTNER_STORAGE_KEY, JSON.stringify(partner));
+      } else {
+        localStorage.removeItem(PARTNER_STORAGE_KEY);
+      }
+      syncPartnerUI();
+    }
+
+    function syncPartnerUI() {
+      const pill = document.getElementById('logged-partner-pill');
+      const clientInput = document.getElementById('client-name');
+      const hint = document.getElementById('partner-link-hint');
+
+      if (currentPartner) {
+        pill.textContent = `Parceiro: ${currentPartner.name}`;
+        pill.classList.remove('hidden');
+        if (clientInput && !clientInput.value.trim()) {
+          clientInput.value = currentPartner.name;
+        }
+        hint.innerHTML = `Pedido vinculado à conta <strong class="text-amber-300">${currentPartner.email}</strong>.`;
+        document.getElementById('partner-display-name').textContent = currentPartner.name;
+        document.getElementById('partner-display-email').textContent = currentPartner.email;
+      } else {
+        pill.classList.add('hidden');
+        hint.innerHTML = `Quer salvar seus pedidos na sua conta? <button type="button" onclick="switchTab('parceiro')" class="text-amber-400 underline hover:text-amber-300 cursor-pointer">Entrar / Cadastrar na Área do Parceiro</button>`;
+      }
+    }
 
     function getLocalTickets() {
       try {
@@ -390,24 +544,38 @@
     }
 
     function switchTab(tab) {
-      const loja = document.getElementById('tab-loja');
-      const admin = document.getElementById('tab-admin');
-      const btnLoja = document.getElementById('btn-tab-loja');
-      const btnAdmin = document.getElementById('btn-tab-admin');
+      const tabs = {
+        loja: document.getElementById('tab-loja'),
+        parceiro: document.getElementById('tab-parceiro'),
+        admin: document.getElementById('tab-admin')
+      };
+      const btns = {
+        loja: document.getElementById('btn-tab-loja'),
+        parceiro: document.getElementById('btn-tab-parceiro'),
+        admin: document.getElementById('btn-tab-admin')
+      };
 
-      if (tab === 'loja') {
-        loja.classList.remove('hidden');
-        admin.classList.add('hidden');
-        btnLoja.className = 'px-3.5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold transition cursor-pointer';
-        btnAdmin.className = 'px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition cursor-pointer';
-      } else {
-        loja.classList.add('hidden');
-        admin.classList.remove('hidden');
-        btnAdmin.className = 'px-3.5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold transition cursor-pointer';
-        btnLoja.className = 'px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition cursor-pointer';
-        if (sessionStorage.getItem('admin_logged') === '1') {
-          showAdminDashboard();
+      Object.keys(tabs).forEach((k) => {
+        if (k === tab) {
+          tabs[k].classList.remove('hidden');
+          btns[k].className = 'px-3.5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold transition cursor-pointer';
+        } else {
+          tabs[k].classList.add('hidden');
+          btns[k].className = 'px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium transition cursor-pointer';
         }
+      });
+
+      if (tab === 'parceiro') {
+        if (currentPartner) {
+          showPartnerDashboard();
+        } else {
+          document.getElementById('partner-auth-box').classList.remove('hidden');
+          document.getElementById('partner-dashboard').classList.add('hidden');
+        }
+      }
+
+      if (tab === 'admin' && sessionStorage.getItem('admin_logged') === '1') {
+        showAdminDashboard();
       }
     }
 
@@ -493,7 +661,8 @@
         return;
       }
 
-      const clientName = document.getElementById('client-name').value.trim() || 'Parceiro não informado';
+      const rawClientName = document.getElementById('client-name').value.trim();
+      const clientName = rawClientName || (currentPartner ? currentPartner.name : 'Parceiro não informado');
       const now = new Date().toLocaleString('pt-BR');
       const existingLocal = getLocalTickets();
       currentOrderId = generateOrderId();
@@ -641,14 +810,231 @@
       Object.keys(cart).forEach((k) => delete cart[k]);
       currentOrderId = null;
       currentOrderTickets = [];
-      document.getElementById('client-name').value = '';
+      document.getElementById('client-name').value = currentPartner ? currentPartner.name : '';
       renderCart();
       document.getElementById('vouchers-section').classList.add('hidden');
       document.getElementById('main-shop').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // Admin / Aprovação por Pedido
+    // =========================================
+    // ÁREA DO PARCEIRO (CADASTRO / LOGIN / MEUS PEDIDOS)
+    // =========================================
+    function togglePartnerAuthMode(mode) {
+      partnerAuthMode = mode;
+      const btnLogin = document.getElementById('btn-auth-mode-login');
+      const btnSignup = document.getElementById('btn-auth-mode-signup');
+      const nameGroup = document.getElementById('partner-name-group');
+      const title = document.getElementById('partner-auth-title');
+      const subtitle = document.getElementById('partner-auth-subtitle');
+      const submitBtn = document.getElementById('btn-partner-submit');
+      const errEl = document.getElementById('partner-auth-error');
+      const okEl = document.getElementById('partner-auth-success');
+      errEl.classList.add('hidden');
+      okEl.classList.add('hidden');
+
+      if (mode === 'login') {
+        btnLogin.className = 'flex-1 py-2 rounded-lg text-sm font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
+        btnSignup.className = 'flex-1 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition cursor-pointer';
+        nameGroup.classList.add('hidden');
+        title.textContent = 'Acesso do Parceiro (Guia / Agência)';
+        subtitle.textContent = 'Entre para acompanhar seus pedidos, pagamentos e acessar os QR Codes emitidos.';
+        submitBtn.textContent = 'Entrar na Minha Área';
+      } else {
+        btnSignup.className = 'flex-1 py-2 rounded-lg text-sm font-bold bg-amber-500 text-slate-950 transition cursor-pointer';
+        btnLogin.className = 'flex-1 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white transition cursor-pointer';
+        nameGroup.classList.remove('hidden');
+        title.textContent = 'Cadastrar Guia / Agência';
+        subtitle.textContent = 'Crie sua conta para salvar e consultar todos os seus ingressos comprados.';
+        submitBtn.textContent = 'Criar Minha Conta';
+      }
+    }
+
+    async function submitPartnerAuth() {
+      const email = document.getElementById('partner-email').value.trim().toLowerCase();
+      const pass = document.getElementById('partner-pass').value;
+      const name = document.getElementById('partner-name').value.trim();
+      const errEl = document.getElementById('partner-auth-error');
+      const okEl = document.getElementById('partner-auth-success');
+      errEl.classList.add('hidden');
+      okEl.classList.add('hidden');
+
+      if (!email || !pass) {
+        errEl.textContent = 'Preencha e-mail e senha.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (partnerAuthMode === 'signup') {
+        if (!name) {
+          errEl.textContent = 'Informe o nome do guia ou agência.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const { data, error } = await supabaseClient.auth.signUp({
+          email,
+          password: pass,
+          options: { data: { partner_name: name } }
+        });
+
+        if (error) {
+          errEl.textContent = 'Erro ao cadastrar: ' + error.message;
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        if (data?.session) {
+          savePartnerSession({ email, name });
+          showPartnerDashboard();
+        } else {
+          okEl.textContent = 'Conta criada! Se o Supabase exigir confirmação, verifique seu e-mail e depois clique em Entrar.';
+          okEl.classList.remove('hidden');
+        }
+      } else {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password: pass });
+        if (error) {
+          errEl.textContent = 'E-mail ou senha inválidos.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const partnerName = data.user?.user_metadata?.partner_name || email.split('@')[0];
+        savePartnerSession({ email, name: partnerName });
+        showPartnerDashboard();
+      }
+    }
+
+    function logoutPartner() {
+      savePartnerSession(null);
+      supabaseClient.auth.signOut();
+      document.getElementById('partner-dashboard').classList.add('hidden');
+      document.getElementById('partner-auth-box').classList.remove('hidden');
+    }
+
+    function showPartnerDashboard() {
+      document.getElementById('partner-auth-box').classList.add('hidden');
+      document.getElementById('partner-dashboard').classList.remove('hidden');
+      syncPartnerUI();
+      renderPartnerDashboard();
+    }
+
+    async function renderPartnerDashboard() {
+      if (!currentPartner) return;
+
+      let tickets = getLocalTickets();
+      try {
+        const { data } = await supabaseClient.from(SUPABASE_TABLE).select('*').order('issuedAt', { ascending: false });
+        if (data && data.length > 0) tickets = data;
+      } catch (err) {
+        console.warn('Erro ao buscar pedidos no Supabase:', err);
+      }
+
+      const partnerEmail = currentPartner.email.toLowerCase();
+      const partnerName = currentPartner.name.toLowerCase();
+
+      // Filtra apenas os ingressos pertencentes ao nome ou e-mail deste parceiro
+      const myTickets = tickets.filter((t) => {
+        const cn = String(t.clientName || '').toLowerCase();
+        return cn === partnerEmail || cn === partnerName || cn.includes(partnerEmail) || (partnerName.length > 2 && cn.includes(partnerName));
+      });
+
+      const ordersMap = {};
+      myTickets.forEach((t) => {
+        const oid = t.order_id || t.code;
+        if (!ordersMap[oid]) {
+          ordersMap[oid] = {
+            orderId: oid,
+            issuedAt: t.issuedAt || '-',
+            total: 0,
+            items: [],
+            hasPending: false,
+            allUsed: true
+          };
+        }
+        ordersMap[oid].total += Number(t.price || 0);
+        ordersMap[oid].items.push(t);
+        if (t.status === 'pendente') ordersMap[oid].hasPending = true;
+        if (t.status !== 'utilizado') ordersMap[oid].allUsed = false;
+      });
+
+      const orders = Object.values(ordersMap);
+      const pendingCount = orders.filter((o) => o.hasPending).length;
+      const approvedCount = orders.filter((o) => !o.hasPending).length;
+
+      document.getElementById('partner-stat-pending').textContent = pendingCount;
+      document.getElementById('partner-stat-approved').textContent = approvedCount;
+      document.getElementById('partner-stat-tickets').textContent = myTickets.length;
+
+      const tbody = document.getElementById('partner-orders-table');
+      if (orders.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-500">Você ainda não possui pedidos vinculados a <strong>${currentPartner.name}</strong> ou <strong>${currentPartner.email}</strong>.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = orders.map((o) => {
+        const summary = {};
+        o.items.forEach((i) => {
+          summary[i.name] = (summary[i.name] || 0) + 1;
+        });
+        const itemsText = Object.entries(summary).map(([n, q]) => `${q}x ${n}`).join(', ');
+
+        let badge = '';
+        let action = '';
+        if (o.hasPending) {
+          badge = `<span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-xs font-semibold">Aguardando PIX</span>`;
+          action = `
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="openPartnerOrder('${o.orderId}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium cursor-pointer">Ver Pedido</button>
+              <button onclick="copyPix()" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold cursor-pointer">Copiar PIX</button>
+            </div>
+          `;
+        } else if (o.allUsed) {
+          badge = `<span class="px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 text-xs">Concluído</span>`;
+          action = `<button onclick="openPartnerOrder('${o.orderId}')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs cursor-pointer">Ver Detalhes</button>`;
+        } else {
+          badge = `<span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold">Aprovado</span>`;
+          action = `<button onclick="openPartnerOrder('${o.orderId}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">Ver QR Codes</button>`;
+        }
+
+        return `
+          <tr>
+            <td class="py-3 pr-4 font-mono font-bold text-amber-400">${o.orderId}</td>
+            <td class="py-3 pr-4 text-xs text-slate-400">${o.issuedAt}</td>
+            <td class="py-3 pr-4 text-xs text-slate-300">${itemsText}</td>
+            <td class="py-3 pr-4 font-bold text-white">${formatBRL(o.total)}</td>
+            <td class="py-3 pr-4">${badge}</td>
+            <td class="py-3">${action}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function openPartnerOrder(orderId) {
+      let tickets = getLocalTickets();
+      try {
+        const { data } = await supabaseClient.from(SUPABASE_TABLE).select('*').eq('order_id', orderId);
+        if (data && data.length > 0) tickets = data;
+      } catch (err) {
+        console.warn('Erro ao abrir pedido no Supabase:', err);
+      }
+
+      currentOrderId = orderId;
+      currentOrderTickets = tickets.filter((t) => (t.order_id || t.code) === orderId);
+      if (currentOrderTickets.length === 0) {
+        alert('Pedido não encontrado.');
+        return;
+      }
+
+      switchTab('loja');
+      renderVouchersView();
+      document.getElementById('main-shop').classList.add('hidden');
+      document.getElementById('vouchers-section').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================
+    // ADMIN / APROVAÇÃO POR PEDIDO
+    // =========================================
     async function loginAdmin() {
       const email = document.getElementById('admin-email').value.trim();
       const pass = document.getElementById('admin-pass').value;
@@ -712,7 +1098,6 @@
         console.warn('Erro ao buscar no Supabase:', err);
       }
 
-      // Agrupar ingressos por order_id (um registro por pedido)
       const ordersMap = {};
       tickets.forEach((t) => {
         const oid = t.order_id || t.code;
@@ -802,7 +1187,7 @@
       }
 
       if (found.status === 'pendente') {
-        resEl.textContent = `⛔ BLOQUEADO: O pedido ${found.order_id || ''} deste ingresso ainda NÃO foi aprovado.`;
+        resEl.textContent = `BLOQUEADO: O pedido ${found.order_id || ''} deste ingresso ainda NÃO foi aprovado.`;
         resEl.classList.add('bg-amber-500/20', 'text-amber-300');
         return;
       }
@@ -822,11 +1207,14 @@
         console.warn('Erro ao atualizar no Supabase:', err);
       }
 
-      resEl.textContent = `✓ Entrada LIBERADA: ${found.name} — Código ${code} (${found.clientName}).`;
+      resEl.textContent = `Entrada LIBERADA: ${found.name} — Código ${code} (${found.clientName}).`;
       resEl.classList.add('bg-emerald-500/20', 'text-emerald-300');
       document.getElementById('validate-code-input').value = '';
       renderAdminDashboard();
     }
+
+    // Inicializar estado do parceiro logado ao carregar a página
+    syncPartnerUI();
   </script>
 </body>
 </html>
