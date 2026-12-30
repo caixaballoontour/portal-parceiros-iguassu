@@ -321,7 +321,20 @@
         document.getElementById(`tab-${t}`).classList.toggle("tab-active", t === tab);
       });
       if (tab === "parceiro") checkPartnerView();
-      if (tab === "admin") loadAdminOrders();
+      if (tab === "admin") {
+  if (sessionStorage.getItem("admin_ok") !== "1") {
+    const senha = prompt("Área restrita ao Operador/Admin. Digite a senha:");
+    if (senha === "Balaoiguassu2026") {
+      sessionStorage.setItem("admin_ok", "1");
+      loadAdminOrders();
+    } else {
+      alert("Senha incorreta! Acesso negado.");
+      switchTab("tarifario");
+    }
+  } else {
+    loadAdminOrders();
+  }
+}
     }
 
     function setAuthMode(mode) {
