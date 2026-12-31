@@ -295,15 +295,33 @@
           </div>
           <p id="checkin-msg" class="text-xs hidden"></p>
 
-          <div class="card p-5 overflow-x-auto">
-            <table class="w-full text-sm text-left">
-              <thead>
-                <tr class="border-b border-white/10 text-xs muted">
-                  <th class="py-2">Pedido</th><th class="py-2">Parceiro</th><th class="py-2">Qtd</th><th class="py-2">Total</th><th class="py-2">Status</th><th class="py-2 text-right">Ação</th>
-                </tr>
-              </thead>
-              <tbody id="admin-tbody" class="divide-y divide-white/5"></tbody>
-            </table>
+          <div class="card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="admin-filter" onchange="renderAdminTable()" class="soft px-3 py-1.5 rounded-lg text-xs font-bold">
+                  <option value="ALL">Todos os pedidos</option>
+                  <option value="PENDING">Aguardando PIX / Pendentes</option>
+                  <option value="APPROVED">Aprovados</option>
+                  <option value="CANCELLED">Cancelados</option>
+                </select>
+                <button onclick="loadAdmin()" class="soft px-3 py-1.5 rounded-lg text-xs font-bold">Atualizar</button>
+              </div>
+              <button onclick="deleteCancelledOrders()" class="bg-rose-500/15 border border-rose-500/40 text-rose-300 hover:bg-rose-500/25 px-3 py-1.5 rounded-lg text-xs font-bold">
+                🗑️ Apagar Todos Cancelados
+              </button>
+            </div>
+            <p id="admin-msg" class="text-xs hidden"></p>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead>
+                  <tr class="border-b border-white/10 text-xs muted">
+                    <th class="py-2">Pedido</th><th class="py-2">Parceiro</th><th class="py-2">Qtd</th><th class="py-2">Total</th><th class="py-2">Status</th><th class="py-2 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-tbody" class="divide-y divide-white/5"></tbody>
+              </table>
+            </div>
           </div>
         </section>
       </main>
@@ -345,6 +363,8 @@
       qty: { balloon: 0, dino: 0 },
       orders: [],
       tickets: [],
+      adminOrders: [],
+      adminTickets: [],
       folder: "ALL",
       viewMode: localStorage.getItem("ibt_view_mode") || "grid",
       customFolders: JSON.parse(localStorage.getItem("ibt_custom_folders") || "[]"),
@@ -520,20 +540,27 @@
 
     function renderOrders() {
       const el = document.getElementById("orders-container");
-      el.innerHTML = state.orders.length ? state.orders.map(o => `
-        <div class="card p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-          <div><strong class="text-amber-400">${o.id}</strong> <span class="text-xs muted">${o.partner_name || ""}</span></div>
-          <div class="flex items-center gap-3">
-            <strong>${brl(o.total)}</strong>
-            <span class="text-xs px-2.5 py-1 rounded-full ${o.status === "Aprovado" ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-400"}">${o.status}</span>
+      el.innerHTML = state.orders.length ? state.orders.map(o => {
+        const badge = o.status === "Aprovado"
+          ? "bg-emerald-500/15 text-emerald-400"
+          : o.status === "Cancelado"
+            ? "bg-rose-500/15 text-rose-400"
+            : "bg-amber-500/15 text-amber-400";
+        return `
+          <div class="card p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <div><strong class="text-amber-400">${o.id}</strong> <span class="text-xs muted">${o.partner_name || ""}</span></div>
+            <div class="flex items-center gap-3">
+              <strong>${brl(o.total)}</strong>
+              <span class="text-xs px-2.5 py-1 rounded-full ${badge}">${o.status}</span>
+            </div>
           </div>
-        </div>
-      `).join("") : `<div class="card p-6 text-center text-xs muted">Nenhum pedido encontrado.</div>`;
+        `;
+      }).join("") : `<div class="card p-6 text-center text-xs muted">Nenhum pedido encontrado.</div>`;
     }
 
     function renderTickets() {
       const approvedIds = new Set(state.orders.filter(o => o.status === "Aprovado").map(o => o.id));
-      const tickets = state.tickets.filter(t => approvedIds.has(t.order_id));
+      const tickets = state.tickets.filter(t => approvedIds.has(t.order_id) && t.status !== "Cancelado");
 
       const bar = document.getElementById("folders-bar");
       const pills = [
@@ -602,35 +629,101 @@
       if (el) html2pdf().from(el).set({ margin: 10, filename: "pasta-ingressos.pdf", html2canvas: { scale: 2, backgroundColor: "#fff" } }).save();
     }
 
+    function showAdminMsg(text, isError = false) {
+      const el = document.getElementById("admin-msg");
+      el.textContent = text;
+      el.className = `text-xs ${isError ? "text-rose-400" : "text-emerald-400"}`;
+      el.classList.remove("hidden");
+    }
+
     async function loadAdmin() {
       if (!isAdmin()) return;
       const { data: orders } = await sb.from("orders").select("*").order("id", { ascending: false });
       const { data: tickets } = await sb.from("tickets").select("*");
-      const list = orders || [];
-      const approved = list.filter(o => o.status === "Aprovado");
-      document.getElementById("adm-pending").textContent = list.length - approved.length;
+      state.adminOrders = orders || [];
+      state.adminTickets = tickets || [];
+
+      const approved = state.adminOrders.filter(o => o.status === "Aprovado");
+      const activePending = state.adminOrders.filter(o => o.status !== "Aprovado" && o.status !== "Cancelado");
+      document.getElementById("adm-pending").textContent = activePending.length;
       document.getElementById("adm-approved").textContent = approved.length;
       document.getElementById("adm-revenue").textContent = brl(approved.reduce((s, o) => s + Number(o.total || 0), 0));
+      renderAdminTable();
+    }
 
-      document.getElementById("admin-tbody").innerHTML = list.map(o => {
-        const qtd = (tickets || []).filter(t => t.order_id === o.id).length;
+    function renderAdminTable() {
+      const filter = document.getElementById("admin-filter").value;
+      const list = state.adminOrders.filter(o => {
+        if (filter === "APPROVED") return o.status === "Aprovado";
+        if (filter === "CANCELLED") return o.status === "Cancelado";
+        if (filter === "PENDING") return o.status !== "Aprovado" && o.status !== "Cancelado";
+        return true;
+      });
+
+      document.getElementById("admin-tbody").innerHTML = list.length ? list.map(o => {
+        const qtd = state.adminTickets.filter(t => t.order_id === o.id).length;
         const ok = o.status === "Aprovado";
+        const canc = o.status === "Cancelado";
+        const badge = ok
+          ? "bg-emerald-500/15 text-emerald-400"
+          : canc
+            ? "bg-rose-500/15 text-rose-400"
+            : "bg-amber-500/15 text-amber-400";
         return `
           <tr>
             <td class="py-2 font-bold text-amber-400">${o.id}</td>
             <td class="py-2 text-xs">${o.partner_name || ""}</td>
             <td class="py-2 text-xs">${qtd}</td>
             <td class="py-2 font-bold">${brl(o.total)}</td>
-            <td class="py-2 text-xs">${o.status}</td>
-            <td class="py-2 text-right">${!ok ? `<button onclick="approveOrder('${o.id}')" class="bg-emerald-500 text-slate-950 font-bold px-2.5 py-1 rounded text-xs">Aprovar</button>` : "Liberado"}</td>
+            <td class="py-2 text-xs"><span class="px-2 py-0.5 rounded-full font-semibold ${badge}">${o.status}</span></td>
+            <td class="py-2 text-right whitespace-nowrap space-x-1">
+              ${!ok ? `<button onclick="approveOrder('${o.id}')" class="bg-emerald-500 text-slate-950 font-bold px-2.5 py-1 rounded text-xs">Aprovar</button>` : ""}
+              ${!canc ? `<button onclick="cancelOrder('${o.id}')" class="bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold px-2.5 py-1 rounded text-xs">Cancelar</button>` : ""}
+              <button onclick="deleteOrder('${o.id}')" class="bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold px-2.5 py-1 rounded text-xs">Apagar</button>
+            </td>
           </tr>
         `;
-      }).join("");
+      }).join("") : `<tr><td colspan="6" class="py-6 text-center text-xs muted">Nenhum pedido nesse filtro.</td></tr>`;
     }
 
     async function approveOrder(id) {
-      await sb.from("orders").update({ status: "Aprovado" }).eq("id", id);
+      const { error } = await sb.from("orders").update({ status: "Aprovado" }).eq("id", id);
+      if (error) return showAdminMsg("Erro ao aprovar: " + error.message, true);
       await sb.from("tickets").update({ status: "Liberado" }).eq("order_id", id);
+      showAdminMsg(`Pedido ${id} aprovado e QR Codes liberados.`);
+      loadAdmin();
+    }
+
+    async function cancelOrder(id) {
+      if (!confirm(`Cancelar o pedido ${id}? Os ingressos desse pedido perderão a liberação.`)) return;
+      const { error } = await sb.from("orders").update({ status: "Cancelado" }).eq("id", id);
+      if (error) return showAdminMsg("Erro ao cancelar: " + error.message, true);
+      await sb.from("tickets").update({ status: "Cancelado" }).eq("order_id", id);
+      showAdminMsg(`Pedido ${id} marcado como Cancelado.`);
+      loadAdmin();
+    }
+
+    async function deleteOrder(id) {
+      if (!confirm(`Apagar permanentemente o pedido ${id} e os ingressos dele?`)) return;
+      const { error: tErr } = await sb.from("tickets").delete().eq("order_id", id);
+      if (tErr) return showAdminMsg("Erro ao apagar ingressos: " + tErr.message, true);
+      const { error: oErr } = await sb.from("orders").delete().eq("id", id);
+      if (oErr) return showAdminMsg("Erro ao apagar pedido: " + oErr.message, true);
+      showAdminMsg(`Pedido ${id} apagado com sucesso.`);
+      loadAdmin();
+    }
+
+    async function deleteCancelledOrders() {
+      const cancelled = state.adminOrders.filter(o => o.status === "Cancelado");
+      if (!cancelled.length) return showAdminMsg("Não há pedidos cancelados para apagar.");
+      if (!confirm(`Apagar permanentemente ${cancelled.length} pedido(s) cancelado(s) e seus ingressos?`)) return;
+
+      const ids = cancelled.map(o => o.id);
+      const { error: tErr } = await sb.from("tickets").delete().in("order_id", ids);
+      if (tErr) return showAdminMsg("Erro ao apagar ingressos: " + tErr.message, true);
+      const { error: oErr } = await sb.from("orders").delete().in("id", ids);
+      if (oErr) return showAdminMsg("Erro ao apagar pedidos: " + oErr.message, true);
+      showAdminMsg(`${ids.length} pedido(s) cancelado(s) apagado(s).`);
       loadAdmin();
     }
 
@@ -639,7 +732,7 @@
       const msg = document.getElementById("checkin-msg");
       const { data } = await sb.from("tickets").select("*").eq("code", code).single();
       msg.classList.remove("hidden");
-      if (!data) { msg.className = "text-xs text-red-400"; msg.textContent = "Código não encontrado."; return; }
+      if (!data) { msg.className = "text-xs text-rose-400"; msg.textContent = "Código não encontrado."; return; }
       if (data.status !== "Liberado") { msg.className = "text-xs text-amber-400"; msg.textContent = `Status atual: ${data.status}`; return; }
       await sb.from("tickets").update({ status: "Utilizado" }).eq("code", code);
       msg.className = "text-xs text-emerald-400";
