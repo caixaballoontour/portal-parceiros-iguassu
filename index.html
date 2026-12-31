@@ -7,37 +7,106 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
-    body { background-color: #0b1120; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
-    .card { background-color: #131c31; border: 1px solid #1e293b; border-radius: 14px; }
+    :root {
+      --bg-main: #0b1120;
+      --bg-header: rgba(15, 23, 42, 0.92);
+      --bg-card: #131c31;
+      --bg-soft: #0f172a;
+      --border-color: #1e293b;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+    body.light-mode {
+      --bg-main: #f1f5f9;
+      --bg-header: rgba(255, 255, 255, 0.95);
+      --bg-card: #ffffff;
+      --bg-soft: #f8fafc;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+    }
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, sans-serif;
+      transition: background-color 0.2s, color 0.2s;
+    }
+    .app-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+    }
+    .soft-box {
+      background-color: var(--bg-soft);
+      border: 1px solid var(--border-color);
+    }
+    .text-muted { color: var(--text-muted); }
     .btn-primary { background-color: #f59e0b; color: #0b1120; font-weight: 700; }
     .btn-primary:hover { background-color: #d97706; }
     .btn-green { background-color: #10b981; color: #0b1120; font-weight: 700; }
     .btn-green:hover { background-color: #059669; }
-    .tab-active { background-color: #f59e0b !important; color: #0b1120 !important; font-weight: 700; }
+    .tab-active {
+      background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+      color: #0b1120 !important;
+      font-weight: 700;
+    }
+    /* Identidade visual dos atrativos */
+    .accent-balloon {
+      border-top: 3px solid #f59e0b;
+      background: linear-gradient(180deg, rgba(245, 158, 11, 0.08) 0%, transparent 100%);
+    }
+    .accent-dino {
+      border-top: 3px solid #10b981;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08) 0%, transparent 100%);
+    }
+    .accent-custom {
+      border-top: 3px solid #38bdf8;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.08) 0%, transparent 100%);
+    }
+    /* Impressão A4 limpa */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      header, footer, #status-bar, .no-print { display: none !important; }
+      .print-area { display: block !important; width: 100% !important; }
+      .ticket-card-print {
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
   <!-- Cabeçalho -->
-  <header class="border-b border-slate-800 bg-[#0f172a]/90 sticky top-0 z-40 backdrop-blur">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+  <header class="app-header sticky top-0 z-40 backdrop-blur">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="flex items-center gap-2 bg-white/95 px-2 py-1 rounded-lg">
+        <div class="flex items-center gap-2 bg-white px-2.5 py-1 rounded-xl shadow-sm border border-slate-200/40">
           <img src="iguassu-balloon.jpg" alt="Iguassu Balloon Tour" class="h-8 w-auto object-contain rounded" />
           <img src="dino-adventure.jpg" alt="Dino Adventure" class="h-8 w-auto object-contain rounded" />
         </div>
         <div>
-          <h1 class="text-base sm:text-lg font-bold leading-tight text-white">Portal de Parceiros</h1>
-          <p class="text-xs text-slate-400">Iguassu Balloon Tour & Dino Adventure • Foz do Iguaçu</p>
+          <h1 class="text-base sm:text-lg font-bold leading-tight">Portal de Parceiros</h1>
+          <p class="text-xs text-muted">Iguassu Balloon Tour & Dino Adventure • Foz do Iguaçu</p>
         </div>
       </div>
 
       <nav class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-        <button onclick="switchTab('tarifario')" id="tab-tarifario" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Tarifário & Compra</button>
-        <button onclick="switchTab('parceiro')" id="tab-parceiro" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Área do Parceiro</button>
-        <button onclick="switchTab('admin')" id="tab-admin" class="hidden px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Operador / Admin</button>
-        <a href="https://wa.me/5545998588584" target="_blank" class="px-3 py-2 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition">Suporte: (45) 99858-8584</a>
+        <button onclick="switchTab('tarifario')" id="tab-tarifario" class="px-3 py-2 rounded-lg soft-box hover:opacity-80 transition">Tarifário & Compra</button>
+        <button onclick="switchTab('parceiro')" id="tab-parceiro" class="px-3 py-2 rounded-lg soft-box hover:opacity-80 transition">Área do Parceiro</button>
+        <button onclick="switchTab('ajuda')" id="tab-ajuda" class="px-3 py-2 rounded-lg soft-box hover:opacity-80 transition">? Ajuda</button>
+        <button onclick="switchTab('admin')" id="tab-admin" class="hidden px-3 py-2 rounded-lg soft-box hover:opacity-80 transition">Operador / Admin</button>
+        <button onclick="toggleTheme()" id="btn-theme" title="Alternar Claro / Escuro" class="px-3 py-2 rounded-lg soft-box hover:opacity-80 transition">☀️ Claro</button>
+        <a href="https://wa.me/5545998588584" target="_blank" class="px-3 py-2 rounded-lg border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 transition font-semibold">Suporte: (45) 99858-8584</a>
       </nav>
     </div>
   </header>
@@ -45,53 +114,53 @@
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
 
     <!-- Barra de Status -->
-    <div id="status-bar" class="text-xs flex flex-wrap items-center justify-between gap-2 text-emerald-400">
+    <div id="status-bar" class="text-xs flex flex-wrap items-center justify-between gap-2 text-emerald-500">
       <div class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
         <span>Conectado ao Supabase • Aprovação por Pedido</span>
       </div>
-      <div id="session-info" class="text-slate-300 hidden">
-        Logado como: <strong id="session-email" class="text-amber-400"></strong>
-        <button onclick="logoutUser()" class="ml-2 underline text-slate-400 hover:text-white">Sair</button>
+      <div id="session-info" class="text-muted hidden">
+        Logado como: <strong id="session-email" class="text-amber-500"></strong>
+        <button onclick="logoutUser()" class="ml-2 underline hover:opacity-75">Sair</button>
       </div>
     </div>
 
     <!-- ABA 1: TARIFÁRIO & COMPRA -->
     <section id="view-tarifario" class="space-y-6">
 
-      <!-- PASSO A PASSO PARA O GUIA -->
-      <div class="card p-5 border-amber-500/30 bg-gradient-to-br from-[#131c31] to-[#172038]">
+      <!-- Passo a Passo -->
+      <div class="card p-5 accent-balloon">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-4">
           <div>
-            <h2 class="text-lg font-bold text-amber-400">Como comprar e retirar seus ingressos (Passo a Passo)</h2>
-            <p class="text-xs text-slate-400">Siga os 4 passos abaixo para emitir os QR Codes dos seus clientes com rapidez.</p>
+            <h2 class="text-lg font-bold text-amber-500">Como comprar e retirar seus ingressos (Passo a Passo)</h2>
+            <p class="text-xs text-muted">Acesso exclusivo para guias e agências cadastradas. Faça login para visualizar os valores NET.</p>
           </div>
-          <span class="text-[11px] px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">Guia Rápido</span>
+          <button onclick="switchTab('ajuda')" class="text-[11px] px-3 py-1 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30 font-semibold hover:bg-amber-500/25 transition">Ver Manual Completo (?)</button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="soft-box rounded-xl p-3.5">
             <div class="w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center mb-2">1</div>
-            <h3 class="font-bold text-white text-sm mb-1">Cadastre-se e entre</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">Acesse a aba <span class="text-amber-300 font-semibold">Área do Parceiro</span> para criar sua conta de guia/agência ou fazer login.</p>
+            <h3 class="font-bold text-sm mb-1">Cadastre-se e entre</h3>
+            <p class="text-xs text-muted leading-relaxed">Acesse a aba <span class="text-amber-500 font-semibold">Área do Parceiro</span> para criar sua conta de guia/agência ou fazer login.</p>
           </div>
 
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="soft-box rounded-xl p-3.5">
             <div class="w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center mb-2">2</div>
-            <h3 class="font-bold text-white text-sm mb-1">Escolha os ingressos</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">Selecione a quantidade de ingressos abaixo, confira o total NET e faça o PIX (CNPJ: <span class="text-slate-200 font-semibold">34981025000135</span>).</p>
+            <h3 class="font-bold text-sm mb-1">Escolha os ingressos</h3>
+            <p class="text-xs text-muted leading-relaxed">Com o login ativo, selecione as quantidades, confira o total NET e faça o PIX (CNPJ: <span class="font-semibold">34981025000135</span>).</p>
           </div>
 
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="soft-box rounded-xl p-3.5">
             <div class="w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center mb-2">3</div>
-            <h3 class="font-bold text-white text-sm mb-1">Envie o comprovante</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">Clique em <span class="text-amber-300 font-semibold">Registrar Pedido e Enviar Comprovante</span> e mande no WhatsApp para nosso operador aprovar.</p>
+            <h3 class="font-bold text-sm mb-1">Envie o comprovante</h3>
+            <p class="text-xs text-muted leading-relaxed">Clique em <span class="text-amber-500 font-semibold">Registrar Pedido e Enviar Comprovante</span> e mande no WhatsApp para nosso operador aprovar.</p>
           </div>
 
-          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+          <div class="soft-box rounded-xl p-3.5">
             <div class="w-7 h-7 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-center mb-2">4</div>
-            <h3 class="font-bold text-white text-sm mb-1">Pegue seus QR Codes</h3>
-            <p class="text-xs text-slate-400 leading-relaxed">Após aprovado, volte em <span class="text-emerald-400 font-semibold">Área do Parceiro</span>. Cada ingresso terá seu QR Code único liberado.</p>
+            <h3 class="font-bold text-sm mb-1">Organize em pastas e PDF</h3>
+            <p class="text-xs text-muted leading-relaxed">Após aprovado, volte em <span class="text-emerald-500 font-semibold">Área do Parceiro</span>. Separe em pastas, baixe em PDF ou imprima.</p>
           </div>
         </div>
       </div>
@@ -99,48 +168,56 @@
       <!-- Grade de Produtos e Resumo do Pedido -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="lg:col-span-2 space-y-4">
-          <h2 class="text-xl font-bold text-white">Tarifário Parceiro (NET)</h2>
+          <h2 class="text-xl font-bold">Atrativos Parceiros</h2>
 
           <!-- Iguassu Balloon Tour -->
-          <div class="card p-4 flex flex-col sm:flex-row items-center gap-4">
-            <img src="iguassu-balloon.jpg" alt="Iguassu Balloon Tour" class="w-24 h-24 rounded-xl object-cover bg-white p-1 shrink-0" />
+          <div class="card p-4 accent-balloon flex flex-col sm:flex-row items-center gap-4">
+            <img src="iguassu-balloon.jpg" alt="Iguassu Balloon Tour" class="w-24 h-24 rounded-xl object-cover bg-white p-1 shrink-0 shadow-sm" />
             <div class="flex-1 text-center sm:text-left">
-              <div class="flex items-center justify-center sm:justify-start gap-2">
-                <h3 class="text-lg font-bold text-white">Iguassu Balloon Tour</h3>
-                <span class="text-[11px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-semibold">Ativo</span>
+              <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+                <h3 class="text-lg font-bold">Iguassu Balloon Tour</h3>
+                <span class="text-[11px] bg-amber-500/15 text-amber-500 px-2 py-0.5 rounded-full font-semibold">Ativo</span>
+                <a href="https://www.instagram.com/iguassuballoontour/" target="_blank" class="text-[11px] text-amber-500 hover:underline font-semibold">@iguassuballoontour</a>
               </div>
-              <p class="text-xs text-slate-400 mt-1">Horário: 10:00 às 18:00 • Limite de até 5 pessoas por cesto.</p>
-              <p class="text-xl font-extrabold text-amber-400 mt-2">R$ 25,00 <span class="text-xs font-normal text-slate-400">NET / pessoa</span></p>
+              <p class="text-xs text-muted mt-1">Horário: 10:00 às 18:00 • Limite de até 5 pessoas por cesto.</p>
+              <!-- Preço visível apenas logado -->
+              <p class="price-logged hidden text-xl font-extrabold text-amber-500 mt-2">R$ 25,00 <span class="text-xs font-normal text-muted">NET / pessoa</span></p>
+              <p class="price-locked text-xs font-semibold text-amber-500/90 mt-2">🔒 Faça login na Área do Parceiro para ver o valor NET</p>
             </div>
-            <div class="flex items-center gap-3 bg-slate-900 px-3 py-2 rounded-xl border border-slate-800">
-              <button onclick="updateQty('balloon', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-lg">-</button>
+            <!-- Controle de quantidade visível apenas logado -->
+            <div class="qty-control hidden flex items-center gap-3 soft-box px-3 py-2 rounded-xl">
+              <button onclick="updateQty('balloon', -1)" class="w-8 h-8 rounded-lg bg-slate-500/20 hover:bg-slate-500/30 font-bold text-lg">-</button>
               <span id="qty-balloon" class="w-6 text-center font-bold text-lg">0</span>
-              <button onclick="updateQty('balloon', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-lg">+</button>
+              <button onclick="updateQty('balloon', 1)" class="w-8 h-8 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-lg">+</button>
             </div>
           </div>
 
           <!-- Dino Adventure -->
-          <div class="card p-4 flex flex-col sm:flex-row items-center gap-4">
-            <img src="dino-adventure.jpg" alt="Dino Adventure" class="w-24 h-24 rounded-xl object-cover bg-white p-1 shrink-0" />
+          <div class="card p-4 accent-dino flex flex-col sm:flex-row items-center gap-4">
+            <img src="dino-adventure.jpg" alt="Dino Adventure" class="w-24 h-24 rounded-xl object-cover bg-white p-1 shrink-0 shadow-sm" />
             <div class="flex-1 text-center sm:text-left">
-              <div class="flex items-center justify-center sm:justify-start gap-2">
-                <h3 class="text-lg font-bold text-white">Dino Adventure</h3>
-                <span class="text-[11px] bg-emerald-500/15 text-emerald-400 px-2 py-0.5 rounded-full font-semibold">Ativo</span>
+              <div class="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+                <h3 class="text-lg font-bold">Dino Adventure</h3>
+                <span class="text-[11px] bg-emerald-500/15 text-emerald-500 px-2 py-0.5 rounded-full font-semibold">Ativo</span>
+                <a href="https://www.instagram.com/dinoadventurefoz/" target="_blank" class="text-[11px] text-emerald-500 hover:underline font-semibold">@dinoadventurefoz</a>
               </div>
-              <p class="text-xs text-slate-400 mt-1">Horário: 10:00 às 18:00 • Tirolesa exige ingresso do Vale dos Dinossauros.</p>
-              <p class="text-xl font-extrabold text-amber-400 mt-2">R$ 40,00 <span class="text-xs font-normal text-slate-400">NET / pessoa</span></p>
+              <p class="text-xs text-muted mt-1">Horário: 10:00 às 18:00 • Tirolesa exige ingresso do Vale dos Dinossauros.</p>
+              <!-- Preço visível apenas logado -->
+              <p class="price-logged hidden text-xl font-extrabold text-emerald-500 mt-2">R$ 40,00 <span class="text-xs font-normal text-muted">NET / pessoa</span></p>
+              <p class="price-locked text-xs font-semibold text-emerald-500/90 mt-2">🔒 Faça login na Área do Parceiro para ver o valor NET</p>
             </div>
-            <div class="flex items-center gap-3 bg-slate-900 px-3 py-2 rounded-xl border border-slate-800">
-              <button onclick="updateQty('dino', -1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-lg">-</button>
+            <!-- Controle de quantidade visível apenas logado -->
+            <div class="qty-control hidden flex items-center gap-3 soft-box px-3 py-2 rounded-xl">
+              <button onclick="updateQty('dino', -1)" class="w-8 h-8 rounded-lg bg-slate-500/20 hover:bg-slate-500/30 font-bold text-lg">-</button>
               <span id="qty-dino" class="w-6 text-center font-bold text-lg">0</span>
-              <button onclick="updateQty('dino', 1)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 font-bold text-lg">+</button>
+              <button onclick="updateQty('dino', 1)" class="w-8 h-8 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-lg">+</button>
             </div>
           </div>
 
           <!-- Avisos Importantes -->
           <div class="card p-4 border-l-4 border-l-amber-500 space-y-2">
-            <h3 class="font-bold text-sm text-amber-400">Avisos Importantes</h3>
-            <ul class="text-xs text-slate-300 space-y-1.5 list-disc list-inside">
+            <h3 class="font-bold text-sm text-amber-500">Avisos Importantes</h3>
+            <ul class="text-xs text-muted space-y-1.5 list-disc list-inside">
               <li><strong>Horário de funcionamento:</strong> das 10:00 às 18:00 para ambos os atrativos.</li>
               <li><strong>Iguassu Balloon Tour:</strong> capacidade máxima de <strong>5 pessoas por cesto</strong>.</li>
               <li><strong>Dino Adventure:</strong> para utilizar a tirolesa é obrigatório possuir o ingresso do <strong>Vale dos Dinossauros</strong>.</li>
@@ -149,72 +226,87 @@
           </div>
         </div>
 
-        <!-- Resumo e Checkout -->
-        <div class="card p-5 h-fit space-y-4">
-          <h3 class="text-lg font-bold text-white border-b border-slate-800 pb-3">Finalizar Pedido</h3>
-
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Nome do Guia / Agência *</label>
-            <input type="text" id="partner-name" placeholder="Ex: Silva Tour" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+        <!-- Coluna Direita: Bloqueio (Deslogado) OU Checkout (Logado) -->
+        <div class="h-fit">
+          <!-- Bloqueio para quem não está logado -->
+          <div id="checkout-locked-box" class="card p-6 text-center space-y-4 border-amber-500/30">
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center mx-auto text-2xl">🔒</div>
+            <h3 class="text-lg font-bold">Tarifário Exclusivo</h3>
+            <p class="text-xs text-muted leading-relaxed">
+              Os valores NET e a compra de ingressos são restritos a <strong>guias de turismo e agências parceiras</strong> cadastradas.
+            </p>
+            <button onclick="switchTab('parceiro')" class="w-full py-3 rounded-xl btn-primary text-sm transition">
+              Entrar ou Cadastrar-se
+            </button>
           </div>
 
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">E-mail ou WhatsApp *</label>
-            <input type="text" id="partner-contact" placeholder="Ex: guia@email.com ou (45) 99999-9999" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
-          </div>
+          <!-- Resumo e Checkout (Logado) -->
+          <div id="checkout-logged-box" class="hidden card p-5 space-y-4">
+            <h3 class="text-lg font-bold border-b border-slate-700/40 pb-3">Finalizar Pedido</h3>
 
-          <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3 space-y-2 text-sm">
-            <div class="flex justify-between text-slate-300">
-              <span>Total de ingressos:</span>
-              <span id="summary-count" class="font-bold">0</span>
+            <div>
+              <label class="block text-xs text-muted mb-1">Nome do Guia / Agência *</label>
+              <input type="text" id="partner-name" placeholder="Ex: Silva Tour" class="w-full px-3 py-2.5 rounded-lg soft-box text-sm focus:outline-none focus:border-amber-500" />
             </div>
-            <div class="flex justify-between text-amber-400 text-lg font-extrabold border-t border-slate-800 pt-2">
-              <span>Total NET:</span>
-              <span id="summary-total">R$ 0,00</span>
-            </div>
-          </div>
 
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-1.5">
-            <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Pagamento via PIX (CNPJ)</p>
-            <div class="flex items-center justify-between gap-2">
-              <code class="text-sm font-bold text-white">34981025000135</code>
-              <button onclick="copyPix()" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 font-semibold">Copiar</button>
+            <div>
+              <label class="block text-xs text-muted mb-1">E-mail ou WhatsApp *</label>
+              <input type="text" id="partner-contact" placeholder="Ex: guia@email.com ou (45) 99999-9999" class="w-full px-3 py-2.5 rounded-lg soft-box text-sm focus:outline-none focus:border-amber-500" />
             </div>
-          </div>
 
-          <button onclick="submitOrder()" id="btn-submit" class="w-full py-3 rounded-xl btn-primary text-sm transition">
-            Registrar Pedido e Enviar Comprovante
-          </button>
-          <p id="order-feedback" class="text-xs text-center hidden"></p>
+            <div class="soft-box rounded-xl p-3 space-y-2 text-sm">
+              <div class="flex justify-between text-muted">
+                <span>Total de ingressos:</span>
+                <span id="summary-count" class="font-bold">0</span>
+              </div>
+              <div class="flex justify-between text-amber-500 text-lg font-extrabold border-t border-slate-700/30 pt-2">
+                <span>Total NET:</span>
+                <span id="summary-total">R$ 0,00</span>
+              </div>
+            </div>
+
+            <div class="soft-box rounded-xl p-3 space-y-1.5">
+              <p class="text-[11px] uppercase tracking-wider text-muted font-semibold">Pagamento via PIX (CNPJ)</p>
+              <div class="flex items-center justify-between gap-2">
+                <code class="text-sm font-bold">34981025000135</code>
+                <button onclick="copyPix()" class="text-xs px-2.5 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 font-semibold">Copiar</button>
+              </div>
+            </div>
+
+            <button onclick="submitOrder()" id="btn-submit" class="w-full py-3 rounded-xl btn-primary text-sm transition">
+              Registrar Pedido e Enviar Comprovante
+            </button>
+            <p id="order-feedback" class="text-xs text-center hidden"></p>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ABA 2: ÁREA DO PARCEIRO (CADASTRO / LOGIN + MEUS PEDIDOS) -->
+    <!-- ABA 2: ÁREA DO PARCEIRO -->
     <section id="view-parceiro" class="hidden space-y-5">
 
-      <!-- Tela de Login / Cadastro (aparece quando deslogado) -->
+      <!-- Login / Cadastro -->
       <div id="partner-auth-box" class="card p-6 max-w-md mx-auto space-y-4">
-        <div class="flex gap-2 bg-slate-900 p-1 rounded-lg">
+        <div class="flex gap-2 soft-box p-1 rounded-lg">
           <button onclick="setAuthMode('login')" id="auth-btn-login" class="flex-1 py-2 rounded-md text-xs font-bold bg-amber-500 text-slate-950">Entrar</button>
-          <button onclick="setAuthMode('signup')" id="auth-btn-signup" class="flex-1 py-2 rounded-md text-xs font-bold text-slate-300">Criar Conta (Cadastro)</button>
+          <button onclick="setAuthMode('signup')" id="auth-btn-signup" class="flex-1 py-2 rounded-md text-xs font-bold text-muted">Criar Conta (Cadastro)</button>
         </div>
 
-        <h2 id="auth-title" class="text-lg font-bold text-white text-center">Acessar Área do Parceiro</h2>
+        <h2 id="auth-title" class="text-lg font-bold text-center">Acessar Área do Parceiro</h2>
 
         <div id="auth-name-wrap" class="hidden">
-          <label class="block text-xs text-slate-400 mb-1">Nome do Guia / Agência</label>
-          <input type="text" id="auth-name" placeholder="Ex: Silva Tour" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+          <label class="block text-xs text-muted mb-1">Nome do Guia / Agência</label>
+          <input type="text" id="auth-name" placeholder="Ex: Silva Tour" class="w-full px-3 py-2.5 rounded-lg soft-box text-sm focus:outline-none focus:border-amber-500" />
         </div>
 
         <div>
-          <label class="block text-xs text-slate-400 mb-1">E-mail</label>
-          <input type="email" id="auth-email" placeholder="seu@email.com" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+          <label class="block text-xs text-muted mb-1">E-mail</label>
+          <input type="email" id="auth-email" placeholder="seu@email.com" class="w-full px-3 py-2.5 rounded-lg soft-box text-sm focus:outline-none focus:border-amber-500" />
         </div>
 
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Senha</label>
-          <input type="password" id="auth-password" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-500" />
+          <label class="block text-xs text-muted mb-1">Senha</label>
+          <input type="password" id="auth-password" placeholder="Mínimo 6 caracteres" class="w-full px-3 py-2.5 rounded-lg soft-box text-sm focus:outline-none focus:border-amber-500" />
         </div>
 
         <button onclick="handleAuthSubmit()" id="auth-submit-btn" class="w-full py-2.5 rounded-lg btn-primary text-sm">Entrar</button>
@@ -223,61 +315,157 @@
 
       <!-- Painel do Parceiro Logado -->
       <div id="partner-logged-box" class="hidden space-y-5">
-        <div class="card p-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="card p-5 flex flex-wrap items-center justify-between gap-4 no-print">
           <div>
-            <h2 class="text-xl font-bold text-white">Meus Pedidos e Ingressos</h2>
-            <p class="text-xs text-slate-400 mt-1">Os QR Codes individuais aparecem automaticamente após a aprovação do pagamento.</p>
+            <h2 class="text-xl font-bold">Meus Ingressos & Pastas</h2>
+            <p class="text-xs text-muted mt-1">Os ingressos liberados são organizados automaticamente por atrativo ou em pastas personalizadas.</p>
           </div>
-          <button onclick="loadMyOrders()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Atualizar Meus Pedidos</button>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="createCustomFolder()" class="px-3.5 py-2 rounded-lg bg-sky-500 hover:bg-sky-600 text-slate-950 text-xs font-bold">+ Nova Pasta</button>
+            <button onclick="switchTab('ajuda')" class="px-3.5 py-2 rounded-lg soft-box hover:opacity-80 text-xs font-semibold">? Como usar pastas</button>
+            <button onclick="loadMyOrders()" class="px-3.5 py-2 rounded-lg soft-box hover:opacity-80 text-xs font-semibold">Atualizar</button>
+          </div>
         </div>
 
-        <div id="partner-orders-list" class="space-y-4">
-          <div class="card p-6 text-center text-slate-400 text-sm">Carregando seus pedidos...</div>
+        <!-- Barra de Pastas -->
+        <div id="folders-bar" class="flex flex-wrap items-center gap-2 no-print"></div>
+
+        <!-- Ações da Pasta Aberta -->
+        <div id="folder-actions" class="hidden card p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div>
+            <h3 id="active-folder-title" class="font-bold text-base"></h3>
+            <p id="active-folder-count" class="text-xs text-muted"></p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="downloadActiveFolderPDF()" class="px-3.5 py-2 rounded-lg btn-primary text-xs">Baixar Pasta em PDF</button>
+            <button onclick="printActiveFolder()" class="px-3.5 py-2 rounded-lg btn-green text-xs">Imprimir Pasta (A4)</button>
+          </div>
+        </div>
+
+        <!-- Grade de Ingressos da Pasta -->
+        <div id="partner-orders-list" class="space-y-4 print-area">
+          <div class="card p-6 text-center text-muted text-sm">Carregando seus pedidos...</div>
         </div>
       </div>
     </section>
 
-    <!-- ABA 3: OPERADOR / ADMIN (VISÍVEL SOMENTE PARA caixaballoontour@gmail.com) -->
+    <!-- ABA 3: ? AJUDA (GUIA DO SITE) -->
+    <section id="view-ajuda" class="hidden space-y-6">
+      <div class="card p-6 accent-custom flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-bold text-sky-400">Central de Ajuda — Guia Rápido do Portal</h2>
+          <p class="text-xs text-muted mt-1">Tudo o que você precisa saber para comprar ingressos, organizar pastas e enviar vouchers aos seus passageiros.</p>
+        </div>
+        <button onclick="switchTab('parceiro')" class="px-4 py-2 rounded-lg btn-primary text-xs">Ir para Área do Parceiro</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- 1. Cadastro e Valores -->
+        <div class="card p-5 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center">1</span>
+            <h3 class="font-bold text-sm">Cadastro, Login e Tarifário NET</h3>
+          </div>
+          <p class="text-xs text-muted leading-relaxed">
+            Para proteger a margem dos guias e agências, os <strong>valores NET só aparecem após o login</strong>. Clique em <strong>Área do Parceiro</strong> → <strong>Criar Conta (Cadastro)</strong>, informe seu nome/agência, e-mail e senha. Assim que entrar, os preços e botões de compra ficam liberados na aba <strong>Tarifário & Compra</strong>.
+          </p>
+        </div>
+
+        <!-- 2. Pedido e PIX -->
+        <div class="card p-5 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center">2</span>
+            <h3 class="font-bold text-sm">Como Comprar e Aprovar o Pedido</h3>
+          </div>
+          <p class="text-xs text-muted leading-relaxed">
+            Escolha a quantidade de ingressos para o <strong>Iguassu Balloon Tour</strong> ou <strong>Dino Adventure</strong>, faça o PIX para o CNPJ <strong>34981025000135</strong> e clique em <strong>Registrar Pedido e Enviar Comprovante</strong>. O WhatsApp abrirá automaticamente para você enviar o comprovante ao operador liberar seus QR Codes.
+          </p>
+        </div>
+
+        <!-- 3. Pastas Personalizadas -->
+        <div class="card p-5 space-y-2.5 accent-custom">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center justify-center">3</span>
+            <h3 class="font-bold text-sm">Como Criar e Usar Pastas Personalizadas</h3>
+          </div>
+          <ol class="text-xs text-muted space-y-1.5 list-decimal list-inside leading-relaxed">
+            <li>Entre na aba <strong>Área do Parceiro</strong> e clique no botão azul <strong>+ Nova Pasta</strong>.</li>
+            <li>Dê um nome fácil para o grupo ou família (ex: <em>Família Silva</em> ou <em>Grupo Van 10h</em>).</li>
+            <li>Na aba <strong>Todos os Pedidos</strong>, embaixo de cada QR Code liberado, clique no menu <strong>Mover para pasta...</strong> e escolha a pasta que você criou.</li>
+            <li>Pronto! Clique no botão da pasta no topo para ver apenas os ingressos daquele grupo. <em>(Obs: as pastas automáticas do Balloon e do Dino já vêm separadas!)</em></li>
+          </ol>
+        </div>
+
+        <!-- 4. PDF, Impressão e WhatsApp -->
+        <div class="card p-5 space-y-2.5 accent-dino">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-emerald-500 text-slate-950 font-extrabold text-xs flex items-center justify-center">4</span>
+            <h3 class="font-bold text-sm">Baixar PDF, Imprimir (A4) e Enviar no Whats</h3>
+          </div>
+          <ul class="text-xs text-muted space-y-1.5 list-disc list-inside leading-relaxed">
+            <li><strong>PDF individual:</strong> dentro do card do ingresso, clique em <strong>PDF</strong> para baixar um arquivo limpo pronto para mandar ao pax.</li>
+            <li><strong>PDF da pasta inteira:</strong> abra a pasta desejada e clique em <strong>Baixar Pasta em PDF</strong> no topo.</li>
+            <li><strong>Imprimir:</strong> clique em <strong>Imprimir</strong> — o site já remove o fundo escuro automaticamente para sair limpo na folha A4.</li>
+            <li><strong>Whats:</strong> clique em <strong>Whats</strong> para enviar o código do ingresso direto pelo WhatsApp.</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Modo claro/escuro + Redes Sociais -->
+      <div class="card p-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1">
+          <h3 class="font-bold text-sm">Redes Sociais e Suporte</h3>
+          <p class="text-xs text-muted">Você também pode alternar entre <strong>Modo Claro / Escuro</strong> no botão do cabeçalho para facilitar a leitura no celular sob o sol.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-semibold">
+          <a href="https://www.instagram.com/iguassuballoontour/" target="_blank" class="px-3.5 py-2 rounded-lg bg-amber-500/15 text-amber-500 hover:bg-amber-500/25 transition">Instagram Balloon</a>
+          <a href="https://www.instagram.com/dinoadventurefoz/" target="_blank" class="px-3.5 py-2 rounded-lg bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25 transition">Instagram Dino Adventure</a>
+          <a href="https://wa.me/5545998588584" target="_blank" class="px-3.5 py-2 rounded-lg btn-green transition">WhatsApp Suporte</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 4: OPERADOR / ADMIN -->
     <section id="view-admin" class="hidden space-y-5">
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="card p-4">
-          <p class="text-xs uppercase tracking-wider text-slate-400">Pedidos Pendentes</p>
-          <p id="stat-pending" class="text-3xl font-extrabold text-amber-400 mt-1">0</p>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 no-print">
+        <div class="card p-4 accent-balloon">
+          <p class="text-xs uppercase tracking-wider text-muted">Pedidos Pendentes</p>
+          <p id="stat-pending" class="text-3xl font-extrabold text-amber-500 mt-1">0</p>
         </div>
-        <div class="card p-4">
-          <p class="text-xs uppercase tracking-wider text-slate-400">Pedidos Aprovados</p>
-          <p id="stat-approved" class="text-3xl font-extrabold text-emerald-400 mt-1">0</p>
+        <div class="card p-4 accent-dino">
+          <p class="text-xs uppercase tracking-wider text-muted">Pedidos Aprovados</p>
+          <p id="stat-approved" class="text-3xl font-extrabold text-emerald-500 mt-1">0</p>
         </div>
-        <div class="card p-4">
-          <p class="text-xs uppercase tracking-wider text-slate-400">Faturamento Aprovado NET</p>
-          <p id="stat-revenue" class="text-3xl font-extrabold text-white mt-1">R$ 0,00</p>
+        <div class="card p-4 accent-custom">
+          <p class="text-xs uppercase tracking-wider text-muted">Faturamento Aprovado NET</p>
+          <p id="stat-revenue" class="text-3xl font-extrabold mt-1">R$ 0,00</p>
         </div>
       </div>
 
       <!-- Validador de Entrada -->
-      <div class="card p-5 space-y-3">
+      <div class="card p-5 space-y-3 no-print">
         <div>
-          <h3 class="text-base font-bold text-white">Validar Ingresso na Entrada (Check-in)</h3>
-          <p class="text-xs text-slate-400">Leia ou digite o código individual do ingresso para dar baixa (somente pedidos aprovados são aceitos).</p>
+          <h3 class="text-base font-bold">Validar Ingresso na Entrada (Check-in)</h3>
+          <p class="text-xs text-muted">Leia ou digite o código individual do ingresso para dar baixa (somente pedidos aprovados são aceitos).</p>
         </div>
         <div class="flex flex-col sm:flex-row gap-3">
-          <input type="text" id="checkin-code" placeholder="Ex: IBT-0000-XX" class="flex-1 px-4 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-sm text-white uppercase focus:outline-none focus:border-emerald-500" />
+          <input type="text" id="checkin-code" placeholder="Ex: IBT-0000-XX" class="flex-1 px-4 py-2.5 rounded-lg soft-box text-sm uppercase focus:outline-none focus:border-emerald-500" />
           <button onclick="validateTicket()" class="px-6 py-2.5 rounded-lg btn-green text-sm">Validar Entrada</button>
         </div>
         <p id="checkin-result" class="text-xs hidden"></p>
       </div>
 
       <!-- Tabela de Pedidos -->
-      <div class="card p-5 space-y-4">
+      <div class="card p-5 space-y-4 no-print">
         <div class="flex items-center justify-between flex-wrap gap-2">
-          <h3 class="text-base font-bold text-white">Pedidos dos Parceiros (Aprovação Única)</h3>
-          <button onclick="loadAdminOrders()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 font-semibold">Atualizar Lista</button>
+          <h3 class="text-base font-bold">Pedidos dos Parceiros (Aprovação Única)</h3>
+          <button onclick="loadAdminOrders()" class="px-3 py-1.5 rounded-lg soft-box hover:opacity-80 text-xs font-semibold">Atualizar Lista</button>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
-              <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+              <tr class="border-b border-slate-700/40 text-xs uppercase text-muted">
                 <th class="py-3 px-2">Pedido</th>
                 <th class="py-3 px-2">Parceiro / Agência</th>
                 <th class="py-3 px-2">Itens do Pedido</th>
@@ -286,8 +474,8 @@
                 <th class="py-3 px-2 text-right">Ação</th>
               </tr>
             </thead>
-            <tbody id="admin-orders-body" class="divide-y divide-slate-800/70">
-              <tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Carregando pedidos...</td></tr>
+            <tbody id="admin-orders-body" class="divide-y divide-slate-700/30">
+              <tr><td colspan="6" class="py-6 text-center text-muted text-xs">Carregando pedidos...</td></tr>
             </tbody>
           </table>
         </div>
@@ -296,8 +484,13 @@
 
   </main>
 
-  <footer class="border-t border-slate-800/70 py-4 text-center text-xs text-slate-500">
-    Portal de Parceiros — Iguassu Balloon Tour & Dino Adventure • Foz do Iguaçu - PR
+  <footer class="border-t border-slate-800/40 py-5 text-center text-xs text-muted space-y-2">
+    <div class="flex items-center justify-center gap-4 flex-wrap">
+      <a href="https://www.instagram.com/iguassuballoontour/" target="_blank" class="hover:text-amber-500 transition font-semibold">📷 @iguassuballoontour</a>
+      <span>•</span>
+      <a href="https://www.instagram.com/dinoadventurefoz/" target="_blank" class="hover:text-emerald-500 transition font-semibold">📷 @dinoadventurefoz</a>
+    </div>
+    <p>Portal de Parceiros — Iguassu Balloon Tour & Dino Adventure • Foz do Iguaçu - PR</p>
   </footer>
 
   <script>
@@ -310,7 +503,28 @@
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const PRICES = { balloon: 25, dino: 40 };
-    const state = { qty: { balloon: 0, dino: 0 }, user: null, authMode: "login" };
+    const state = {
+      qty: { balloon: 0, dino: 0 },
+      user: null,
+      authMode: "login",
+      orders: [],
+      tickets: [],
+      activeFolder: "ALL",
+      customFolders: JSON.parse(localStorage.getItem("ibt_dino_custom_folders") || "[]"),
+      ticketFolderMap: JSON.parse(localStorage.getItem("ibt_dino_ticket_folders") || "{}")
+    };
+
+    function applySavedTheme() {
+      const saved = localStorage.getItem("ibt_dino_theme") || "dark";
+      document.body.classList.toggle("light-mode", saved === "light");
+      document.getElementById("btn-theme").textContent = saved === "light" ? "🌙 Escuro" : "☀️ Claro";
+    }
+
+    function toggleTheme() {
+      const isLight = document.body.classList.toggle("light-mode");
+      localStorage.setItem("ibt_dino_theme", isLight ? "light" : "dark");
+      document.getElementById("btn-theme").textContent = isLight ? "🌙 Escuro" : "☀️ Claro";
+    }
 
     function isAdmin() {
       return Boolean(state.user && (state.user.email || "").toLowerCase() === ADMIN_EMAIL);
@@ -325,9 +539,11 @@
         switchTab("tarifario");
         return;
       }
-      ["tarifario", "parceiro", "admin"].forEach(t => {
-        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
-        document.getElementById(`tab-${t}`).classList.toggle("tab-active", t === tab);
+      ["tarifario", "parceiro", "ajuda", "admin"].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (view) view.classList.toggle("hidden", t !== tab);
+        if (btn) btn.classList.toggle("tab-active", t === tab);
       });
       if (tab === "parceiro") checkPartnerView();
       if (tab === "admin") loadAdminOrders();
@@ -339,8 +555,8 @@
       document.getElementById("auth-name-wrap").classList.toggle("hidden", !isSignup);
       document.getElementById("auth-title").textContent = isSignup ? "Criar Conta de Parceiro" : "Acessar Área do Parceiro";
       document.getElementById("auth-submit-btn").textContent = isSignup ? "Cadastrar" : "Entrar";
-      document.getElementById("auth-btn-login").className = `flex-1 py-2 rounded-md text-xs font-bold ${!isSignup ? "bg-amber-500 text-slate-950" : "text-slate-300"}`;
-      document.getElementById("auth-btn-signup").className = `flex-1 py-2 rounded-md text-xs font-bold ${isSignup ? "bg-amber-500 text-slate-950" : "text-slate-300"}`;
+      document.getElementById("auth-btn-login").className = `flex-1 py-2 rounded-md text-xs font-bold ${!isSignup ? "bg-amber-500 text-slate-950" : "text-muted"}`;
+      document.getElementById("auth-btn-signup").className = `flex-1 py-2 rounded-md text-xs font-bold ${isSignup ? "bg-amber-500 text-slate-950" : "text-muted"}`;
       document.getElementById("auth-msg").classList.add("hidden");
     }
 
@@ -374,7 +590,7 @@
               role: "partner"
             });
           }
-          msg.className = "text-xs text-center text-emerald-400";
+          msg.className = "text-xs text-center text-emerald-500";
           msg.textContent = "Cadastro realizado! Se solicitado, confirme seu e-mail ou clique em Entrar.";
           msg.classList.remove("hidden");
           if (data.session) {
@@ -405,14 +621,19 @@
     }
 
     function syncSessionUI() {
+      const logged = Boolean(state.user);
       const info = document.getElementById("session-info");
       const adminTab = document.getElementById("tab-admin");
+      if (adminTab) adminTab.classList.toggle("hidden", !isAdmin());
 
-      if (adminTab) {
-        adminTab.classList.toggle("hidden", !isAdmin());
-      }
+      // Esconde / mostra valores NET, quantidades e checkout conforme login
+      document.querySelectorAll(".price-logged").forEach(el => el.classList.toggle("hidden", !logged));
+      document.querySelectorAll(".price-locked").forEach(el => el.classList.toggle("hidden", logged));
+      document.querySelectorAll(".qty-control").forEach(el => el.classList.toggle("hidden", !logged));
+      document.getElementById("checkout-logged-box").classList.toggle("hidden", !logged);
+      document.getElementById("checkout-locked-box").classList.toggle("hidden", logged);
 
-      if (state.user) {
+      if (logged) {
         info.classList.remove("hidden");
         document.getElementById("session-email").textContent = state.user.email;
         if (!document.getElementById("partner-contact").value) {
@@ -434,6 +655,10 @@
     }
 
     function updateQty(item, delta) {
+      if (!state.user) {
+        switchTab("parceiro");
+        return;
+      }
       state.qty[item] = Math.max(0, state.qty[item] + delta);
       document.getElementById(`qty-${item}`).textContent = state.qty[item];
       const count = state.qty.balloon + state.qty.dino;
@@ -454,6 +679,10 @@
     }
 
     async function submitOrder() {
+      if (!state.user) {
+        switchTab("parceiro");
+        return;
+      }
       const partnerName = document.getElementById("partner-name").value.trim();
       const partnerContact = document.getElementById("partner-contact").value.trim();
       const count = state.qty.balloon + state.qty.dino;
@@ -484,45 +713,31 @@
           id: orderId,
           partner_name: `${partnerName} (${partnerContact})`,
           total: total,
-          status: "Aguardando PIX"
+          status: "Aguardando PIX",
+          user_id: state.user.id
         };
-        if (state.user) payload.user_id = state.user.id;
 
         const { error: orderErr } = await sb.from("orders").insert(payload);
         if (orderErr) throw orderErr;
 
         const ticketRows = [];
         for (let i = 0; i < state.qty.balloon; i++) {
-          ticketRows.push({
-            order_id: orderId,
-            product_name: "Iguassu Balloon Tour",
-            code: generateTicketCode("IBT"),
-            status: "Aguardando Aprovação"
-          });
+          ticketRows.push({ order_id: orderId, product_name: "Iguassu Balloon Tour", code: generateTicketCode("IBT"), status: "Aguardando Aprovação" });
         }
         for (let i = 0; i < state.qty.dino; i++) {
-          ticketRows.push({
-            order_id: orderId,
-            product_name: "Dino Adventure",
-            code: generateTicketCode("DINO"),
-            status: "Aguardando Aprovação"
-          });
+          ticketRows.push({ order_id: orderId, product_name: "Dino Adventure", code: generateTicketCode("DINO"), status: "Aguardando Aprovação" });
         }
 
         const { error: ticketErr } = await sb.from("tickets").insert(ticketRows);
         if (ticketErr) throw ticketErr;
 
-        feedback.className = "text-xs text-center text-emerald-400";
+        feedback.className = "text-xs text-center text-emerald-500";
         feedback.textContent = `Pedido ${orderId} registrado! Envie o comprovante no WhatsApp.`;
         feedback.classList.remove("hidden");
 
         const msg = encodeURIComponent(
           `Olá! Novo pedido aguardando aprovação no Portal de Parceiros:\n` +
-          `Pedido: ${orderId}\n` +
-          `Parceiro: ${partnerName}\n` +
-          `Itens: ${itemsDesc}\n` +
-          `Quantidade: ${count} ingresso(s)\n` +
-          `Total NET: ${formatBRL(total)}\n\n` +
+          `Pedido: ${orderId}\nParceiro: ${partnerName}\nItens: ${itemsDesc}\nQuantidade: ${count} ingresso(s)\nTotal NET: ${formatBRL(total)}\n\n` +
           `Estou enviando o comprovante PIX (CNPJ: ${PIX_CNPJ}) para liberação do pedido.`
         );
         window.open(`https://wa.me/${WHATSAPP_ADMIN}?text=${msg}`, "_blank");
@@ -542,9 +757,37 @@
       }
     }
 
+    // ===== PASTAS AUTOMÁTICAS + PERSONALIZADAS =====
+    function createCustomFolder() {
+      const name = prompt("Nome da nova pasta (ex: Família Silva, Grupo Van 10h):");
+      if (!name || !name.trim()) return;
+      const clean = name.trim();
+      if (!state.customFolders.includes(clean)) {
+        state.customFolders.push(clean);
+        localStorage.setItem("ibt_dino_custom_folders", JSON.stringify(state.customFolders));
+      }
+      state.activeFolder = "CUSTOM:" + clean;
+      renderPartnerFoldersAndTickets();
+    }
+
+    function moveTicketToFolder(code, folderName) {
+      if (!folderName) {
+        delete state.ticketFolderMap[code];
+      } else {
+        state.ticketFolderMap[code] = folderName;
+      }
+      localStorage.setItem("ibt_dino_ticket_folders", JSON.stringify(state.ticketFolderMap));
+      renderPartnerFoldersAndTickets();
+    }
+
+    function selectFolder(folderKey) {
+      state.activeFolder = folderKey;
+      renderPartnerFoldersAndTickets();
+    }
+
     async function loadMyOrders() {
       const container = document.getElementById("partner-orders-list");
-      container.innerHTML = `<div class="card p-6 text-center text-slate-400 text-sm">Carregando seus pedidos...</div>`;
+      container.innerHTML = `<div class="card p-6 text-center text-muted text-sm">Carregando seus pedidos...</div>`;
 
       const { data: orders, error } = await sb.from("orders").select("*").order("id", { ascending: false });
       if (error) {
@@ -559,65 +802,169 @@
         (myEmail && (o.partner_name || "").toLowerCase().includes(myEmail))
       );
 
+      state.orders = filtered;
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="card p-6 text-center text-slate-400 text-sm">Você ainda não possui pedidos registrados nesta conta.</div>`;
+        document.getElementById("folders-bar").innerHTML = "";
+        document.getElementById("folder-actions").classList.add("hidden");
+        container.innerHTML = `<div class="card p-6 text-center text-muted text-sm">Você ainda não possui pedidos registrados nesta conta.</div>`;
         return;
       }
 
       const orderIds = filtered.map(o => o.id);
       const { data: tickets } = await sb.from("tickets").select("*").in("order_id", orderIds);
+      state.tickets = tickets || [];
+      renderPartnerFoldersAndTickets();
+    }
 
-      container.innerHTML = "";
-      for (const order of filtered) {
-        const orderTickets = (tickets || []).filter(t => t.order_id === order.id);
-        const approved = order.status === "Aprovado";
+    function renderPartnerFoldersAndTickets() {
+      const approvedIds = new Set(state.orders.filter(o => o.status === "Aprovado").map(o => o.id));
+      const approvedTickets = state.tickets.filter(t => approvedIds.has(t.order_id));
 
-        const card = document.createElement("div");
-        card.className = "card p-5 space-y-4";
-        card.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-            <div>
-              <span class="font-bold text-amber-400">${order.id}</span>
-              <span class="text-xs text-slate-400 ml-2">${order.partner_name || ""}</span>
+      const balloonCount = approvedTickets.filter(t => (t.product_name || "").includes("Balloon")).length;
+      const dinoCount = approvedTickets.filter(t => (t.product_name || "").includes("Dino")).length;
+
+      const bar = document.getElementById("folders-bar");
+      const btnClass = (key, border) =>
+        `px-3.5 py-2 rounded-xl text-xs font-bold transition border ${state.activeFolder === key ? border : "soft-box text-muted hover:opacity-80"}`;
+
+      bar.innerHTML = `
+        <button onclick="selectFolder('ALL')" class="${btnClass('ALL', 'bg-slate-500/20 border-slate-400')}">📁 Todos os Pedidos (${state.orders.length})</button>
+        <button onclick="selectFolder('BALLOON')" class="${btnClass('BALLOON', 'bg-amber-500/20 text-amber-500 border-amber-500')}">🎈 Iguassu Balloon Tour (${balloonCount})</button>
+        <button onclick="selectFolder('DINO')" class="${btnClass('DINO', 'bg-emerald-500/20 text-emerald-500 border-emerald-500')}">🦖 Dino Adventure (${dinoCount})</button>
+        ${state.customFolders.map(name => {
+          const c = approvedTickets.filter(t => state.ticketFolderMap[t.code] === name).length;
+          return `<button onclick="selectFolder('CUSTOM:${name.replace(/'/g, "\\'")}')" class="${btnClass('CUSTOM:' + name, 'bg-sky-500/20 text-sky-400 border-sky-400')}">📂 ${name} (${c})</button>`;
+        }).join("")}
+      `;
+
+      const container = document.getElementById("partner-orders-list");
+      const actions = document.getElementById("folder-actions");
+
+      if (state.activeFolder === "ALL") {
+        actions.classList.add("hidden");
+        container.innerHTML = "";
+        for (const order of state.orders) {
+          const orderTickets = state.tickets.filter(t => t.order_id === order.id);
+          const approved = order.status === "Aprovado";
+
+          const card = document.createElement("div");
+          card.className = "card p-5 space-y-4";
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/30 pb-3">
+              <div>
+                <span class="font-bold text-amber-500">${order.id}</span>
+                <span class="text-xs text-muted ml-2">${order.partner_name || ""}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="font-bold">${formatBRL(order.total)}</span>
+                <span class="text-xs px-2.5 py-1 rounded-full font-semibold ${approved ? "bg-emerald-500/15 text-emerald-500" : "bg-amber-500/15 text-amber-500"}">
+                  ${approved ? "Aprovado • QR Liberado" : order.status}
+                </span>
+              </div>
             </div>
-            <div class="flex items-center gap-3">
-              <span class="font-bold text-white">${formatBRL(order.total)}</span>
-              <span class="text-xs px-2.5 py-1 rounded-full font-semibold ${approved ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-400"}">
-                ${approved ? "Aprovado • QR Liberado" : order.status}
-              </span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              ${approved
+                ? orderTickets.map(t => renderTicketCardHTML(t)).join("")
+                : `<div class="col-span-full text-xs text-muted soft-box rounded-xl p-4 text-center">Os QR Codes deste pedido serão liberados aqui assim que o operador aprovar o pagamento PIX.</div>`
+              }
             </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            ${approved
-              ? orderTickets.map(t => `
-                  <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col items-center text-center gap-2">
-                    <p class="text-xs font-bold text-white">${t.product_name || "Ingresso"}</p>
-                    <div id="qr-${t.code}" class="bg-white p-2 rounded-lg"></div>
-                    <code class="text-xs font-bold text-amber-400">${t.code}</code>
-                    <span class="text-[11px] ${t.status === "Utilizado" ? "text-slate-400" : "text-emerald-400"}">${t.status}</span>
-                  </div>
-                `).join("")
-              : `<div class="col-span-full text-xs text-slate-400 bg-slate-900/60 border border-slate-800 rounded-xl p-4 text-center">
-                  Os QR Codes deste pedido serão liberados aqui assim que o operador aprovar o pagamento PIX.
-                 </div>`
-            }
-          </div>
-        `;
-        container.appendChild(card);
-
-        if (approved) {
-          orderTickets.forEach(t => {
-            const el = document.getElementById(`qr-${t.code}`);
-            if (el) new QRCode(el, { text: t.code, width: 110, height: 110 });
-          });
+          `;
+          container.appendChild(card);
+          if (approved) orderTickets.forEach(drawQR);
         }
+      } else {
+        let filteredTickets = [];
+        let title = "";
+        if (state.activeFolder === "BALLOON") {
+          title = "🎈 Iguassu Balloon Tour";
+          filteredTickets = approvedTickets.filter(t => (t.product_name || "").includes("Balloon"));
+        } else if (state.activeFolder === "DINO") {
+          title = "🦖 Dino Adventure";
+          filteredTickets = approvedTickets.filter(t => (t.product_name || "").includes("Dino"));
+        } else if (state.activeFolder.startsWith("CUSTOM:")) {
+          const name = state.activeFolder.replace("CUSTOM:", "");
+          title = "📂 " + name;
+          filteredTickets = approvedTickets.filter(t => state.ticketFolderMap[t.code] === name);
+        }
+
+        actions.classList.remove("hidden");
+        document.getElementById("active-folder-title").textContent = title;
+        document.getElementById("active-folder-count").textContent = `${filteredTickets.length} ingresso(s) liberado(s) nesta pasta`;
+
+        if (filteredTickets.length === 0) {
+          container.innerHTML = `<div class="card p-6 text-center text-muted text-sm">Nenhum ingresso nesta pasta ainda. Volte em "Todos os Pedidos" e mova os ingressos desejados para cá.</div>`;
+          return;
+        }
+
+        container.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">${filteredTickets.map(t => renderTicketCardHTML(t)).join("")}</div>`;
+        filteredTickets.forEach(drawQR);
       }
     }
 
+    function renderTicketCardHTML(t) {
+      const isDino = (t.product_name || "").includes("Dino");
+      const currentFolder = state.ticketFolderMap[t.code] || "";
+      const waMsg = encodeURIComponent(`Olá! Segue seu ingresso para ${t.product_name}:\nCódigo: ${t.code}\nPedido: ${t.order_id}\nApresente este código na entrada.`);
+      return `
+        <div id="ticket-card-${t.code}" class="soft-box ticket-card-print ${isDino ? 'accent-dino' : 'accent-balloon'} rounded-xl p-4 flex flex-col items-center text-center gap-2">
+          <p class="text-xs font-bold">${t.product_name || "Ingresso"}</p>
+          <div id="qr-${t.code}" class="bg-white p-2 rounded-lg shadow-sm"></div>
+          <code class="text-xs font-extrabold ${isDino ? 'text-emerald-500' : 'text-amber-500'}">${t.code}</code>
+          <span class="text-[11px] ${t.status === "Utilizado" ? "text-muted" : "text-emerald-500"} font-semibold">${t.status}</span>
+
+          <div class="w-full pt-2 border-t border-slate-700/20 space-y-2 no-print">
+            <select onchange="moveTicketToFolder('${t.code}', this.value)" class="w-full text-[11px] px-2 py-1 rounded-md soft-box focus:outline-none">
+              <option value="">Mover para pasta...</option>
+              ${state.customFolders.map(f => `<option value="${f}" ${currentFolder === f ? "selected" : ""}>📂 ${f}</option>`).join("")}
+            </select>
+            <div class="flex gap-1.5 justify-center">
+              <button onclick="downloadSingleTicketPDF('${t.code}')" class="flex-1 text-[11px] py-1 rounded bg-amber-500/15 text-amber-500 hover:bg-amber-500/25 font-semibold">PDF</button>
+              <button onclick="window.print()" class="flex-1 text-[11px] py-1 rounded bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25 font-semibold">Imprimir</button>
+              <a href="https://wa.me/?text=${waMsg}" target="_blank" class="flex-1 text-[11px] py-1 rounded bg-sky-500/15 text-sky-400 hover:bg-sky-500/25 font-semibold">Whats</a>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function drawQR(t) {
+      const el = document.getElementById(`qr-${t.code}`);
+      if (el) {
+        el.innerHTML = "";
+        new QRCode(el, { text: t.code, width: 120, height: 120 });
+      }
+    }
+
+    function downloadSingleTicketPDF(code) {
+      const el = document.getElementById(`ticket-card-${code}`);
+      if (!el) return;
+      html2pdf().from(el).set({
+        margin: 12,
+        filename: `ingresso-${code}.pdf`,
+        html2canvas: { scale: 2, backgroundColor: "#ffffff" },
+        jsPDF: { unit: "mm", format: "a5", orientation: "portrait" }
+      }).save();
+    }
+
+    function downloadActiveFolderPDF() {
+      const el = document.getElementById("partner-orders-list");
+      html2pdf().from(el).set({
+        margin: 10,
+        filename: `ingressos-${state.activeFolder.replace(/[^a-zA-Z0-9]/g, "_")}.pdf`,
+        html2canvas: { scale: 2, backgroundColor: "#ffffff" },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+      }).save();
+    }
+
+    function printActiveFolder() {
+      window.print();
+    }
+
+    // ===== ADMIN =====
     async function loadAdminOrders() {
       if (!isAdmin()) return;
       const tbody = document.getElementById("admin-orders-body");
-      tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Carregando...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-muted text-xs">Carregando pedidos...</td></tr>`;
 
       const { data: orders, error } = await sb.from("orders").select("*").order("id", { ascending: false });
       if (error) {
@@ -626,96 +973,77 @@
       }
 
       const { data: tickets } = await sb.from("tickets").select("*");
+      const pending = (orders || []).filter(o => o.status !== "Aprovado");
+      const approved = (orders || []).filter(o => o.status === "Aprovado");
+      const revenue = approved.reduce((sum, o) => sum + Number(o.total || 0), 0);
 
-      let pendingCount = 0;
-      let approvedCount = 0;
-      let revenue = 0;
+      document.getElementById("stat-pending").textContent = pending.length;
+      document.getElementById("stat-approved").textContent = approved.length;
+      document.getElementById("stat-revenue").textContent = formatBRL(revenue);
 
-      tbody.innerHTML = (orders || []).map(o => {
-        const isApproved = o.status === "Aprovado";
-        if (isApproved) { approvedCount++; revenue += Number(o.total || 0); }
-        else { pendingCount++; }
+      if (!orders || orders.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-muted text-xs">Nenhum pedido encontrado.</td></tr>`;
+        return;
+      }
 
-        const oTickets = (tickets || []).filter(t => t.order_id === o.id);
-        const counts = {};
-        oTickets.forEach(t => {
-          const n = t.product_name || "Ingresso";
-          counts[n] = (counts[n] || 0) + 1;
-        });
-        const itemsText = Object.entries(counts).map(([k, v]) => `${v}x ${k}`).join(", ") || "—";
-
+      tbody.innerHTML = orders.map(o => {
+        const orderTickets = (tickets || []).filter(t => t.order_id === o.id);
+        const isApp = o.status === "Aprovado";
         return `
-          <tr class="hover:bg-slate-800/30">
-            <td class="py-3 px-2 font-bold text-amber-400 whitespace-nowrap">${o.id}</td>
-            <td class="py-3 px-2 text-slate-200">${o.partner_name || "Parceiro não informado"}</td>
-            <td class="py-3 px-2 text-slate-300 text-xs">${itemsText}</td>
-            <td class="py-3 px-2 font-bold text-white whitespace-nowrap">${formatBRL(o.total)}</td>
-            <td class="py-3 px-2">
-              <span class="text-xs px-2.5 py-1 rounded-full font-semibold ${isApproved ? "bg-emerald-500/15 text-emerald-400" : "bg-amber-500/15 text-amber-400"}">
-                ${isApproved ? "Aprovado" : o.status}
-              </span>
-            </td>
-            <td class="py-3 px-2 text-right whitespace-nowrap">
-              ${isApproved
-                ? `<span class="text-xs text-emerald-400 font-semibold">QR Codes Liberados</span>`
-                : `<button onclick="approveOrder('${o.id}')" class="px-3 py-1.5 rounded-lg btn-green text-xs">Aprovar Pedido</button>`
-              }
+          <tr>
+            <td class="py-3 px-2 font-bold text-amber-500">${o.id}</td>
+            <td class="py-3 px-2 text-xs">${o.partner_name || "-"}</td>
+            <td class="py-3 px-2 text-xs">${orderTickets.length} ingresso(s)</td>
+            <td class="py-3 px-2 font-bold">${formatBRL(o.total)}</td>
+            <td class="py-3 px-2"><span class="text-xs px-2 py-0.5 rounded-full font-semibold ${isApp ? "bg-emerald-500/15 text-emerald-500" : "bg-amber-500/15 text-amber-500"}">${o.status}</span></td>
+            <td class="py-3 px-2 text-right">
+              ${!isApp
+                ? `<button onclick="approveOrder('${o.id}')" class="px-3 py-1 rounded btn-green text-xs">Aprovar & Liberar QR</button>`
+                : `<button onclick="window.print()" class="px-3 py-1 rounded soft-box text-xs font-semibold">Imprimir</button>`}
             </td>
           </tr>
         `;
-      }).join("") || `<tr><td colspan="6" class="py-6 text-center text-slate-400 text-xs">Nenhum pedido encontrado.</td></tr>`;
-
-      document.getElementById("stat-pending").textContent = pendingCount;
-      document.getElementById("stat-approved").textContent = approvedCount;
-      document.getElementById("stat-revenue").textContent = formatBRL(revenue);
+      }).join("");
     }
 
     async function approveOrder(orderId) {
-      if (!isAdmin()) return;
-      if (!confirm(`Confirmar aprovação do pedido ${orderId} e liberar todos os QR Codes?`)) return;
-      const { error: err1 } = await sb.from("orders").update({ status: "Aprovado" }).eq("id", orderId);
-      if (err1) { alert("Erro ao aprovar pedido: " + err1.message); return; }
+      await sb.from("orders").update({ status: "Aprovado" }).eq("id", orderId);
       await sb.from("tickets").update({ status: "Liberado" }).eq("order_id", orderId);
       loadAdminOrders();
     }
 
     async function validateTicket() {
-      if (!isAdmin()) return;
       const code = document.getElementById("checkin-code").value.trim().toUpperCase();
-      const resEl = document.getElementById("checkin-result");
+      const res = document.getElementById("checkin-result");
       if (!code) return;
 
       const { data: ticket, error } = await sb.from("tickets").select("*").eq("code", code).single();
-      resEl.classList.remove("hidden");
-
       if (error || !ticket) {
-        resEl.className = "text-xs text-red-400 font-semibold";
-        resEl.textContent = `Código "${code}" não encontrado.`;
+        res.className = "text-xs text-red-400 font-semibold";
+        res.textContent = "Código não encontrado.";
+        res.classList.remove("hidden");
         return;
       }
-      if (ticket.status === "Aguardando Aprovação") {
-        resEl.className = "text-xs text-amber-400 font-semibold";
-        resEl.textContent = `Ingresso ${code} pertence a um pedido ainda NÃO aprovado.`;
+      if (ticket.status !== "Liberado") {
+        res.className = "text-xs text-amber-500 font-semibold";
+        res.textContent = `Ingresso ${code} está com status: ${ticket.status}.`;
+        res.classList.remove("hidden");
         return;
       }
-      if (ticket.status === "Utilizado") {
-        resEl.className = "text-xs text-slate-400 font-semibold";
-        resEl.textContent = `Ingresso ${code} já foi utilizado anteriormente.`;
-        return;
-      }
-
       await sb.from("tickets").update({ status: "Utilizado" }).eq("code", code);
-      resEl.className = "text-xs text-emerald-400 font-semibold";
-      resEl.textContent = `Check-in confirmado! Ingresso ${code} (${ticket.product_name}) baixado com sucesso.`;
+      res.className = "text-xs text-emerald-500 font-semibold";
+      res.textContent = `✅ Entrada liberada! ${ticket.product_name} (${code}) marcado como Utilizado.`;
+      res.classList.remove("hidden");
       document.getElementById("checkin-code").value = "";
     }
 
     (async () => {
-      const { data } = await sb.auth.getSession();
-      if (data?.session?.user) {
-        state.user = data.session.user;
-        syncSessionUI();
+      applySavedTheme();
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) {
+        state.user = session.user;
       }
+      syncSessionUI();
       switchTab("tarifario");
     })();
   </script>
